@@ -187,14 +187,14 @@
           <span id="hudClearanceCardTitle">GPYC Slip Piling Clearance</span>
           <span id="hudSlipWidthTag" class="mono text-sky-300">15'0" Slip (22" Nominal)</span>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div id="cardPortClearance" class="flex items-center justify-between px-2 py-1 rounded bg-slate-900/90 border border-slate-800">
-            <span id="lblClearanceLeft" class="text-[10px] font-bold text-rose-300">PORT PILING</span>
-            <span id="hudPortClearance" class="text-xs font-extrabold mono text-emerald-300">22.0 in</span>
+        <div class="grid grid-cols-2 gap-1.5">
+          <div id="cardPortClearance" class="flex items-center justify-between gap-1 px-1.5 py-1 rounded bg-slate-900/90 border border-slate-800">
+            <span id="lblClearanceLeft" class="text-[9px] font-bold text-rose-300 whitespace-nowrap">PORT PILING</span>
+            <span id="hudPortClearance" class="text-[11px] font-extrabold mono text-emerald-300 whitespace-nowrap">22.0 in</span>
           </div>
-          <div id="cardStbdClearance" class="flex items-center justify-between px-2 py-1 rounded bg-slate-900/90 border border-slate-800">
-            <span id="lblClearanceRight" class="text-[10px] font-bold text-emerald-300">STBD PILING</span>
-            <span id="hudStbdClearance" class="text-xs font-extrabold mono text-emerald-300">22.0 in</span>
+          <div id="cardStbdClearance" class="flex items-center justify-between gap-1 px-1.5 py-1 rounded bg-slate-900/90 border border-slate-800">
+            <span id="lblClearanceRight" class="text-[9px] font-bold text-emerald-300 whitespace-nowrap">STBD PILING</span>
+            <span id="hudStbdClearance" class="text-[11px] font-extrabold mono text-emerald-300 whitespace-nowrap">22.0 in</span>
           </div>
         </div>
         <div class="flex items-center justify-between mt-1.5 pt-1 border-t border-slate-800/80 text-[10px] mono">
@@ -2681,10 +2681,10 @@
         { id: "pocket_east_pil", label: "East Fuel Pocket Piling",   x:  halfPocketM,       y: NORTH_PIER_Y_M - 0.25, r: 0.25, group: "pocket_east" }
       ];
 
-      let minWestSlipM = 99.0;
-      let minEastSlipM = 99.0;
-      let minWestPocketM = 99.0;
-      let minEastPocketM = 99.0;
+      let minWestSlipM = 99.0, westSlipSeg = null;
+      let minEastSlipM = 99.0, eastSlipSeg = null;
+      let minWestPocketM = 99.0, westPocketSeg = null;
+      let minEastPocketM = 99.0, eastPocketSeg = null;
 
       // Test every Piling against all 13 Hull Polygon Edges
       pilings.forEach(pil => {
@@ -2707,11 +2707,27 @@
 
         const inside = isPointInsidePolygon2D(pil.x, pil.y, poly);
         const signedClearanceM = inside ? -(bestDist + pil.r) : (bestDist - pil.r);
+        const dirLen = Math.hypot(bestQx - pil.x, bestQy - pil.y) || 1.0;
+        const ox = pil.x + ((bestQx - pil.x) / dirLen) * pil.r;
+        const oy = pil.y + ((bestQy - pil.y) / dirLen) * pil.r;
+        const candSeg = { hx: bestQx, hy: bestQy, ox, oy, distM: Math.max(0, signedClearanceM) };
 
-        if (pil.group === "target_west") minWestSlipM = Math.min(minWestSlipM, signedClearanceM);
-        if (pil.group === "target_east") minEastSlipM = Math.min(minEastSlipM, signedClearanceM);
-        if (pil.group === "pocket_west") minWestPocketM = Math.min(minWestPocketM, signedClearanceM);
-        if (pil.group === "pocket_east") minEastPocketM = Math.min(minEastPocketM, signedClearanceM);
+        if (pil.group === "target_west" && signedClearanceM < minWestSlipM) {
+          minWestSlipM = signedClearanceM;
+          westSlipSeg = candSeg;
+        }
+        if (pil.group === "target_east" && signedClearanceM < minEastSlipM) {
+          minEastSlipM = signedClearanceM;
+          eastSlipSeg = candSeg;
+        }
+        if (pil.group === "pocket_west" && signedClearanceM < minWestPocketM) {
+          minWestPocketM = signedClearanceM;
+          westPocketSeg = candSeg;
+        }
+        if (pil.group === "pocket_east" && signedClearanceM < minEastPocketM) {
+          minEastPocketM = signedClearanceM;
+          eastPocketSeg = candSeg;
+        }
 
         if (signedClearanceM < 0) {
           let dx = inside ? (simState.x_m - pil.x) : (bestQx - pil.x);
@@ -2792,7 +2808,7 @@
           minY: -4.0,
           maxY: 0.12
         },
-        // North Side-Tie T-Head Pier / Fuel Dock Wall (Y = 34.0 m)
+        // North Side-Tie T-Head Pier / Fuel Dock Wall (Y = 40.0 m)
         {
           id: "north_fuel_pier",
           label: "North Side-Tie Fuel Dock Wall",
@@ -2835,19 +2851,23 @@
           for (let k = 0; k < testPts.length; k++) {
             const p = testPts[k];
             // Update clearance to West/East Finger Piers when inside South slip Y range
-            if (p.wy >= 0 && p.wy <= SLIP_LENGTH_M) {
-              if (box.id === "west_pier") {
-                minWestSlipM = Math.min(minWestSlipM, p.wx - box.maxX);
-              } else if (box.id === "east_pier") {
-                minEastSlipM = Math.min(minEastSlipM, box.minX - p.wx);
+            if (p.wy >= 0 && p.wy <= SLIP_LENGTH_M - 0.15) {
+              if (box.id === "west_pier" && (p.wx - box.maxX) < minWestSlipM) {
+                minWestSlipM = p.wx - box.maxX;
+                westSlipSeg = { hx: p.wx, hy: p.wy, ox: box.maxX, oy: p.wy, distM: Math.max(0, minWestSlipM) };
+              } else if (box.id === "east_pier" && (box.minX - p.wx) < minEastSlipM) {
+                minEastSlipM = box.minX - p.wx;
+                eastSlipSeg = { hx: p.wx, hy: p.wy, ox: box.minX, oy: p.wy, distM: Math.max(0, minEastSlipM) };
               }
             }
             // Update clearance to North Pocket flanking moored yachts when near North Fuel Pier
             if (p.wy >= NORTH_PIER_Y_M - 6.0) {
-              if (box.id === "north_west_yacht") {
-                minWestPocketM = Math.min(minWestPocketM, p.wx - box.maxX);
-              } else if (box.id === "north_east_yacht") {
-                minEastPocketM = Math.min(minEastPocketM, box.minX - p.wx);
+              if (box.id === "north_west_yacht" && (p.wx - box.maxX) < minWestPocketM) {
+                minWestPocketM = p.wx - box.maxX;
+                westPocketSeg = { hx: p.wx, hy: p.wy, ox: box.maxX, oy: Math.min(box.maxY, Math.max(box.minY, p.wy)), distM: Math.max(0, minWestPocketM) };
+              } else if (box.id === "north_east_yacht" && (box.minX - p.wx) < minEastPocketM) {
+                minEastPocketM = box.minX - p.wx;
+                eastPocketSeg = { hx: p.wx, hy: p.wy, ox: box.minX, oy: Math.min(box.maxY, Math.max(box.minY, p.wy)), distM: Math.max(0, minEastPocketM) };
               }
             }
 
@@ -2897,31 +2917,35 @@
       });
 
       // 3. Map Clearances to HUD according to Active Docking Orientation:
-      // - In 'stern_in' (Heading ~000° North): Port side of boat faces West (-X), Starboard side faces East (+X).
-      // - In 'bow_in' (Heading ~180° South): Port side of boat faces East (+X), Starboard side faces West (-X)!
-      // - In 'port_to' (Heading ~090° East alongside North Pier): Aft is West (-X), Forward is East (+X).
-      // - In 'stbd_to' (Heading ~270° West alongside North Pier): Aft is East (+X), Forward is West (-X).
       if (activeDockOrient === "stern_in") {
         simState.port_clearance_in = Math.max(0, minWestSlipM * 39.3701);
         simState.stbd_clearance_in = Math.max(0, minEastSlipM * 39.3701);
+        simState.left_clearance_seg = westSlipSeg;
+        simState.right_clearance_seg = eastSlipSeg;
         let minSouthY = 999;
         for (let i = 0; i < poly2.length; i++) minSouthY = Math.min(minSouthY, poly2[i].wy);
         simState.stern_seawall_ft = Math.max(0, minSouthY * 3.28084);
       } else if (activeDockOrient === "bow_in") {
         simState.port_clearance_in = Math.max(0, minEastSlipM * 39.3701);
         simState.stbd_clearance_in = Math.max(0, minWestSlipM * 39.3701);
+        simState.left_clearance_seg = eastSlipSeg;
+        simState.right_clearance_seg = westSlipSeg;
         let minSouthY = 999;
         for (let i = 0; i < poly2.length; i++) minSouthY = Math.min(minSouthY, poly2[i].wy);
         simState.stern_seawall_ft = Math.max(0, minSouthY * 3.28084);
       } else if (activeDockOrient === "port_to") {
         simState.port_clearance_in = Math.max(0, minWestPocketM * 39.3701); // Aft Yacht clearance
         simState.stbd_clearance_in = Math.max(0, minEastPocketM * 39.3701); // Fwd Yacht clearance
+        simState.left_clearance_seg = westPocketSeg;
+        simState.right_clearance_seg = eastPocketSeg;
         let maxNorthY = -999;
         for (let i = 0; i < poly2.length; i++) maxNorthY = Math.max(maxNorthY, poly2[i].wy);
         simState.stern_seawall_ft = Math.max(0, (NORTH_PIER_Y_M - maxNorthY) * 3.28084);
       } else {
         simState.port_clearance_in = Math.max(0, minEastPocketM * 39.3701); // Aft Yacht clearance
         simState.stbd_clearance_in = Math.max(0, minWestPocketM * 39.3701); // Fwd Yacht clearance
+        simState.left_clearance_seg = eastPocketSeg;
+        simState.right_clearance_seg = westPocketSeg;
         let maxNorthY = -999;
         for (let i = 0; i < poly2.length; i++) maxNorthY = Math.max(maxNorthY, poly2[i].wy);
         simState.stern_seawall_ft = Math.max(0, (NORTH_PIER_Y_M - maxNorthY) * 3.28084);
@@ -3029,23 +3053,36 @@
       camDist = Math.max(12, Math.min(62, camDist + e.deltaY * 0.02));
     }, { passive: false });
 
-    // 3D Camera Matrix & Projection Helper
+    // 3D Camera Matrix, Frustum Clipper & Depth-Sorted Occlusion Scene Graph
     let camPos = { x: 0, y: 30, z: 14 };
     let camFwd = { x: 0, y: -1, z: -0.4 };
     let camRight = { x: 1, y: 0, z: 0 };
     let camUp = { x: 0, y: 0, z: 1 };
     let focalLen = 850;
+    const NEAR_CLIP_Z = 0.25;
+    const SUN_DIR = (() => {
+      const lx = -0.42, ly = 0.52, lz = 0.74;
+      const l = Math.hypot(lx, ly, lz);
+      return { x: lx / l, y: ly / l, z: lz / l };
+    })();
+
+    // Per-frame depth-sorted 3D primitive queue
+    let sceneQueue3D = [];
 
     function setupCamera3D(W, H, pkg) {
       const cosP = Math.cos(simState.psi_rad);
       const sinP = Math.sin(simState.psi_rad);
+      const shakePhase = simState.time_s * 42.0;
+      const shakeAmp = simState.cam_shake_m || 0;
+      const shakeX = shakeAmp > 0.002 ? Math.sin(shakePhase) * shakeAmp * 0.35 : 0;
+      const shakeZ = shakeAmp > 0.002 ? Math.cos(shakePhase * 1.3) * shakeAmp * 0.25 : 0;
 
       if (camMode === "helm_aft") {
         // 1st-Person Standing Helm Sightline
         const eye = pkg.helm_eye_m;
-        const wx = simState.x_m + eye.x * sinP + eye.y * cosP;
+        const wx = simState.x_m + eye.x * sinP + eye.y * cosP + shakeX;
         const wy = simState.y_m + eye.x * cosP - eye.y * sinP;
-        const wz = eye.z + 0.35;
+        const wz = eye.z + 0.35 + shakeZ;
         camPos = { x: wx, y: wy, z: wz };
 
         const lookYaw = simState.psi_rad + (helmGazeDeg * Math.PI) / 180;
@@ -3056,8 +3093,8 @@
           z: Math.sin(lookPitch)
         };
       } else {
-        // Elevated 3rd-Person 3D Marina View (smoothly blends between active boat in fairway and target berth at X = 0)
-        const berthTargetY = (activeDockOrient === "port_to" || activeDockOrient === "stbd_to") ? 26.5 : 15.5;
+        // Elevated 3rd-Person 3D Marina View (smoothly blends between active boat in fairway and target berth)
+        const berthTargetY = (activeDockOrient === "port_to" || activeDockOrient === "stbd_to") ? (NORTH_PIER_Y_M - 5.5) : 15.5;
         const targetX = simState.x_m * 0.55;
         const targetY = simState.y_m * 0.55 + berthTargetY * 0.45;
         const targetZ = 0.8;
@@ -3067,9 +3104,9 @@
         const vertDist = scaleDist * Math.sin(camOrbitPitch);
 
         camPos = {
-          x: targetX + Math.sin(camOrbitYaw) * horizDist,
+          x: targetX + Math.sin(camOrbitYaw) * horizDist + shakeX,
           y: targetY + Math.cos(camOrbitYaw) * horizDist,
-          z: targetZ + vertDist
+          z: targetZ + vertDist + shakeZ
         };
 
         const dx = targetX - camPos.x;
@@ -3080,8 +3117,8 @@
       }
 
       // Compute Right = Fwd x WorldUp(0,0,1)
-      let rx = camFwd.y * 1 - camFwd.z * 0;
-      let ry = camFwd.z * 0 - camFwd.x * 1;
+      let rx = camFwd.y;
+      let ry = -camFwd.x;
       let rz = 0;
       let rLen = Math.hypot(rx, ry, rz);
       if (rLen < 0.001) { rx = 1; ry = 0; rz = 0; rLen = 1; }
@@ -3097,13 +3134,17 @@
       focalLen = Math.min(W, H) * (camMode === "helm_aft" ? 0.92 : 1.06);
     }
 
+    function worldToCamDepth(wx, wy, wz) {
+      return (wx - camPos.x) * camFwd.x + (wy - camPos.y) * camFwd.y + (wz - camPos.z) * camFwd.z;
+    }
+
     function project3D(wx, wy, wz, W, H) {
       const dx = wx - camPos.x;
       const dy = wy - camPos.y;
       const dz = wz - camPos.z;
 
       const cz = dx * camFwd.x + dy * camFwd.y + dz * camFwd.z;
-      if (cz < 0.35) return null; // Behind near clipping plane
+      if (cz < NEAR_CLIP_Z) return null;
 
       const cx = dx * camRight.x + dy * camRight.y + dz * camRight.z;
       const cy = dx * camUp.x + dy * camUp.y + dz * camUp.z;
@@ -3116,18 +3157,57 @@
       };
     }
 
+    // Sutherland-Hodgman 3D Near-Plane Polygon Clipper so close-up decks, piers & walls never vanish
+    function clipPolygonNearPlane3D(pts3D) {
+      const n = pts3D.length;
+      if (n < 3) return null;
+      const out = [];
+      for (let i = 0; i < n; i++) {
+        const cur = pts3D[i];
+        const prev = pts3D[(i + n - 1) % n];
+        const czCur = worldToCamDepth(cur.x, cur.y, cur.z);
+        const czPrev = worldToCamDepth(prev.x, prev.y, prev.z);
+        const curIn = czCur >= NEAR_CLIP_Z;
+        const prevIn = czPrev >= NEAR_CLIP_Z;
+        if (curIn !== prevIn) {
+          const t = (NEAR_CLIP_Z - czPrev) / (czCur - czPrev);
+          out.push({
+            x: prev.x + (cur.x - prev.x) * t,
+            y: prev.y + (cur.y - prev.y) * t,
+            z: prev.z + (cur.z - prev.z) * t
+          });
+        }
+        if (curIn) out.push(cur);
+      }
+      return out.length >= 3 ? out : null;
+    }
+
+    function clipSegmentNearPlane3D(p1, p2) {
+      const z1 = worldToCamDepth(p1.x, p1.y, p1.z);
+      const z2 = worldToCamDepth(p2.x, p2.y, p2.z);
+      if (z1 < NEAR_CLIP_Z && z2 < NEAR_CLIP_Z) return null;
+      let a = p1, b = p2;
+      if (z1 < NEAR_CLIP_Z) {
+        const t = (NEAR_CLIP_Z - z1) / (z2 - z1);
+        a = { x: p1.x + (p2.x - p1.x) * t, y: p1.y + (p2.y - p1.y) * t, z: p1.z + (p2.z - p1.z) * t };
+      } else if (z2 < NEAR_CLIP_Z) {
+        const t = (NEAR_CLIP_Z - z2) / (z1 - z2);
+        b = { x: p2.x + (p1.x - p2.x) * t, y: p2.y + (p1.y - p2.y) * t, z: p2.z + (p1.z - p2.z) * t };
+      }
+      return [a, b];
+    }
+
+    // Immediate-mode water-surface helpers (used ONLY for z <= 0.08m water markings before 3D solids)
     function drawPoly3D(pts3D, fillStyle, strokeStyle, lineWidth = 1.5) {
       const W = canvas.width, H = canvas.height;
-      const proj = [];
-      for (let i = 0; i < pts3D.length; i++) {
-        const p = project3D(pts3D[i].x, pts3D[i].y, pts3D[i].z, W, H);
-        if (!p) return;
-        proj.push(p);
-      }
+      const clipped = clipPolygonNearPlane3D(pts3D);
+      if (!clipped) return;
       ctx.beginPath();
-      ctx.moveTo(proj[0].x, proj[0].y);
-      for (let i = 1; i < proj.length; i++) {
-        ctx.lineTo(proj[i].x, proj[i].y);
+      for (let i = 0; i < clipped.length; i++) {
+        const p = project3D(clipped[i].x, clipped[i].y, clipped[i].z, W, H);
+        if (!p) return;
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
       }
       ctx.closePath();
       if (fillStyle) {
@@ -3143,8 +3223,10 @@
 
     function drawLine3D(p1, p2, strokeStyle, lineWidth = 2, dash = []) {
       const W = canvas.width, H = canvas.height;
-      const a = project3D(p1.x, p1.y, p1.z, W, H);
-      const b = project3D(p2.x, p2.y, p2.z, W, H);
+      const seg = clipSegmentNearPlane3D(p1, p2);
+      if (!seg) return;
+      const a = project3D(seg[0].x, seg[0].y, seg[0].z, W, H);
+      const b = project3D(seg[1].x, seg[1].y, seg[1].z, W, H);
       if (!a || !b) return;
       ctx.save();
       ctx.setLineDash(dash);
@@ -3157,11 +3239,410 @@
       ctx.restore();
     }
 
+    // Hex color shading helper for directional 3D lighting on hulls, pilings & piers
+    function shadeHexColor(hex, brightnessMult) {
+      if (!hex || hex[0] !== "#" || hex.length !== 7) return hex;
+      const r = Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(1, 3), 16) * brightnessMult)));
+      const g = Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(3, 5), 16) * brightnessMult)));
+      const b = Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(5, 7), 16) * brightnessMult)));
+      return `rgb(${r},${g},${b})`;
+    }
+
+    // Enqueue a 3D Convex Polygon Face into the Unified Depth-Sorted & Ray-Plane-Resolved Scene Graph
+    // Supports guaranteed outward-normal back-face culling via `insidePt` and directional sun shading
+    function enqueueFace3D(pts3D, fillStyle, strokeStyle, lineWidth = 1.0, opts = null) {
+      const W = canvas.width, H = canvas.height;
+      if (!pts3D || pts3D.length < 3) return;
+      let sunShade = 1.0;
+
+      // Compute exact 3D geometric face normal (find first non-collinear triplet)
+      const p0 = pts3D[0];
+      let nx = 0, ny = 0, nz = 1, nLen = 0;
+      for (let k = 1; k < pts3D.length - 1; k++) {
+        const p1 = pts3D[k], p2 = pts3D[k + 1];
+        const ux = p1.x - p0.x, uy = p1.y - p0.y, uz = p1.z - p0.z;
+        const vx = p2.x - p0.x, vy = p2.y - p0.y, vz = p2.z - p0.z;
+        const cx = uy * vz - uz * vy;
+        const cy = uz * vx - ux * vz;
+        const cz = ux * vy - uy * vx;
+        const cl = Math.hypot(cx, cy, cz);
+        if (cl > 1e-7) {
+          nx = cx / cl; ny = cy / cl; nz = cz / cl; nLen = cl;
+          break;
+        }
+      }
+      if (nLen <= 1e-7) return;
+
+      let fcx = 0, fcy = 0, fcz = 0;
+      for (let i = 0; i < pts3D.length; i++) {
+        fcx += pts3D[i].x; fcy += pts3D[i].y; fcz += pts3D[i].z;
+      }
+      fcx /= pts3D.length; fcy /= pts3D.length; fcz /= pts3D.length;
+
+      if (opts && opts.insidePt) {
+        const outDot = nx * (fcx - opts.insidePt.x) + ny * (fcy - opts.insidePt.y) + nz * (fcz - opts.insidePt.z);
+        if (outDot < 0) { nx = -nx; ny = -ny; nz = -nz; }
+
+        if (opts.cullBackface !== false) {
+          const viewDot = nx * (camPos.x - fcx) + ny * (camPos.y - fcy) + nz * (camPos.z - fcz);
+          if (viewDot <= 0) return; // Strictly back-facing on closed solid -> cull!
+        }
+      } else {
+        // Orient normal toward camera for double-sided sheets (windshields, roofs)
+        const viewDot = nx * (camPos.x - fcx) + ny * (camPos.y - fcy) + nz * (camPos.z - fcz);
+        if (viewDot < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      }
+
+      if (opts && opts.lit) {
+        const sDot = nx * SUN_DIR.x + ny * SUN_DIR.y + nz * SUN_DIR.z;
+        sunShade = 0.80 + 0.34 * Math.max(-0.4, sDot);
+      }
+
+      const clipped = clipPolygonNearPlane3D(pts3D);
+      if (!clipped) return;
+
+      const proj = [];
+      let mx = 0, my = 0, mz = 0;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      let minCz = Infinity, maxCz = -Infinity;
+      for (let i = 0; i < clipped.length; i++) {
+        const c = clipped[i];
+        const sp = project3D(c.x, c.y, c.z, W, H);
+        if (!sp) return;
+        proj.push(sp);
+        mx += c.x; my += c.y; mz += c.z;
+        if (sp.x < minX) minX = sp.x;
+        if (sp.x > maxX) maxX = sp.x;
+        if (sp.y < minY) minY = sp.y;
+        if (sp.y > maxY) maxY = sp.y;
+        if (sp.depth < minCz) minCz = sp.depth;
+        if (sp.depth > maxCz) maxCz = sp.depth;
+      }
+      // Cull completely off-screen faces cleanly
+      if (maxX < -4 || minX > W + 4 || maxY < -4 || minY > H + 4) return;
+
+      mx /= clipped.length; my /= clipped.length; mz /= clipped.length;
+
+      const planeD = nx * p0.x + ny * p0.y + nz * p0.z;
+      const dist = Math.hypot(mx - camPos.x, my - camPos.y, mz - camPos.z) + ((opts && opts.depthBias) || 0);
+      const finalFill = (opts && opts.lit && fillStyle && fillStyle[0] === "#") ? shadeHexColor(fillStyle, sunShade) : fillStyle;
+      // Anti-seam edge stroke matching fill when no explicit border color is requested
+      const finalStroke = strokeStyle !== undefined && strokeStyle !== null ? strokeStyle : finalFill;
+      const finalLW = strokeStyle ? lineWidth : 0.80;
+
+      sceneQueue3D.push({
+        isFace: true,
+        dist,
+        minCz, maxCz,
+        tag: (opts && opts.tag) || "solid",
+        meshId: (opts && opts.meshId) || (opts && opts.tag) || "solid",
+        id: (opts && opts.id) || "",
+        nx, ny, nz, planeD,
+        minX, maxX, minY, maxY,
+        proj,
+        pts3D: clipped,
+        draw() {
+          ctx.beginPath();
+          ctx.moveTo(proj[0].x, proj[0].y);
+          for (let i = 1; i < proj.length; i++) {
+            ctx.lineTo(proj[i].x, proj[i].y);
+          }
+          ctx.closePath();
+          if (finalFill) {
+            ctx.fillStyle = finalFill;
+            ctx.fill();
+          }
+          if (finalStroke) {
+            ctx.strokeStyle = finalStroke;
+            ctx.lineWidth = finalLW;
+            ctx.lineJoin = "round";
+            ctx.stroke();
+          }
+        }
+      });
+    }
+
+    // Helper: Emit a curved 4-vertex quad as two strictly planar 3D triangles (zero non-planar warp or grazing slivers!)
+    function enqueueTriangulatedQuad3D(p0, p1, p2, p3, fillStyle, opts) {
+      enqueueFace3D([p0, p1, p2], fillStyle, null, 0.8, opts);
+      enqueueFace3D([p0, p2, p3], fillStyle, null, 0.8, opts);
+    }
+
+    function enqueueLine3D(p1, p2, strokeStyle, lineWidth = 2, dash = [], depthBias = 0, tag = "line", meshId = null) {
+      const W = canvas.width, H = canvas.height;
+      const seg = clipSegmentNearPlane3D(p1, p2);
+      if (!seg) return;
+      const a = project3D(seg[0].x, seg[0].y, seg[0].z, W, H);
+      const b = project3D(seg[1].x, seg[1].y, seg[1].z, W, H);
+      if (!a || !b) return;
+      const samples = [0.25, 0.50, 0.75].map(t => {
+        const wx = seg[0].x + (seg[1].x - seg[0].x) * t;
+        const wy = seg[0].y + (seg[1].y - seg[0].y) * t;
+        const wz = seg[0].z + (seg[1].z - seg[0].z) * t;
+        const sp = project3D(wx, wy, wz, W, H);
+        return {
+          sx: sp ? sp.x : 0.5 * (a.x + b.x),
+          sy: sp ? sp.y : 0.5 * (a.y + b.y),
+          rayT: Math.hypot(wx - camPos.x, wy - camPos.y, wz - camPos.z) + depthBias
+        };
+      });
+      const dist = samples[1].rayT;
+      sceneQueue3D.push({
+        isFace: false,
+        dist,
+        minCz: Math.min(a.depth, b.depth) + depthBias,
+        maxCz: Math.max(a.depth, b.depth) + depthBias,
+        tag,
+        meshId: meshId || tag,
+        minX: Math.min(a.x, b.x) - lineWidth,
+        maxX: Math.max(a.x, b.x) + lineWidth,
+        minY: Math.min(a.y, b.y) - lineWidth,
+        maxY: Math.max(a.y, b.y) + lineWidth,
+        samples,
+        draw() {
+          ctx.save();
+          if (dash.length) ctx.setLineDash(dash);
+          ctx.strokeStyle = strokeStyle;
+          ctx.lineWidth = lineWidth;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+      });
+    }
+
+    function enqueueDiscSprite3D(wx, wy, wz, radiusM, fillStyle, strokeStyle = null, lineWidth = 1, depthBias = 0, tag = "sprite", meshId = null) {
+      const W = canvas.width, H = canvas.height;
+      const scr = project3D(wx, wy, wz, W, H);
+      if (!scr) return;
+      const dist = Math.hypot(wx - camPos.x, wy - camPos.y, wz - camPos.z) + depthBias;
+      const rPx = Math.max(2, radiusM * scr.scale);
+      sceneQueue3D.push({
+        isFace: false,
+        dist,
+        minCz: scr.depth - radiusM + depthBias,
+        maxCz: scr.depth + radiusM + depthBias,
+        tag,
+        meshId: meshId || tag,
+        minX: scr.x - rPx,
+        maxX: scr.x + rPx,
+        minY: scr.y - rPx,
+        maxY: scr.y + rPx,
+        samples: [{ sx: scr.x, sy: scr.y, rayT: dist }],
+        draw() {
+          ctx.beginPath();
+          ctx.arc(scr.x, scr.y, rPx, 0, Math.PI * 2);
+          if (fillStyle) {
+            ctx.fillStyle = fillStyle;
+            ctx.fill();
+          }
+          if (strokeStyle) {
+            ctx.strokeStyle = strokeStyle;
+            ctx.lineWidth = lineWidth;
+            ctx.stroke();
+          }
+        }
+      });
+    }
+
+    // 2D Sutherland-Hodgman Convex Polygon Intersection & Point-in-Polygon Helpers for Exact Screen-Space Occlusion
+    function intersectConvexPolys2D(polyA, polyB) {
+      let out = polyA;
+      const nB = polyB.length;
+      if (nB < 3 || out.length < 3) return null;
+      let signedArea2 = 0;
+      for (let i = 0; i < nB; i++) {
+        const p = polyB[i], q = polyB[(i + 1) % nB];
+        signedArea2 += p.x * q.y - q.x * p.y;
+      }
+      if (Math.abs(signedArea2) < 0.05) return null;
+      const sign = signedArea2 > 0 ? 1 : -1;
+
+      for (let i = 0; i < nB; i++) {
+        const e0 = polyB[i], e1 = polyB[(i + 1) % nB];
+        const ex = e1.x - e0.x, ey = e1.y - e0.y;
+        const input = out;
+        out = [];
+        const m = input.length;
+        if (m === 0) return null;
+        for (let j = 0; j < m; j++) {
+          const cur = input[j];
+          const prev = input[(j + m - 1) % m];
+          const cVal = sign * (ex * (cur.y - e0.y) - ey * (cur.x - e0.x));
+          const pVal = sign * (ex * (prev.y - e0.y) - ey * (prev.x - e0.x));
+          const cIn = cVal >= -1e-5;
+          const pIn = pVal >= -1e-5;
+          if (cIn !== pIn) {
+            const denom = pVal - cVal;
+            const t = Math.abs(denom) > 1e-9 ? pVal / denom : 0.5;
+            out.push({ x: prev.x + (cur.x - prev.x) * t, y: prev.y + (cur.y - prev.y) * t });
+          }
+          if (cIn) out.push(cur);
+        }
+      }
+      return out.length >= 3 ? out : null;
+    }
+
+    function pointInConvexPoly2D(px, py, poly) {
+      const n = poly.length;
+      if (n < 3) return false;
+      let pos = 0, neg = 0;
+      for (let i = 0; i < n; i++) {
+        const a = poly[i], b = poly[(i + 1) % n];
+        const cross = (b.x - a.x) * (py - a.y) - (b.y - a.y) * (px - a.x);
+        if (cross > 1e-4) pos++;
+        else if (cross < -1e-4) neg++;
+        if (pos && neg) return false;
+      }
+      return true;
+    }
+
+    function screenPixelToUnitRay3D(sx, sy, W, H) {
+      const u = (sx - W * 0.5) / focalLen;
+      const v = (H * 0.5 - sy) / focalLen;
+      const rx = camFwd.x + u * camRight.x + v * camUp.x;
+      const ry = camFwd.y + u * camRight.y + v * camUp.y;
+      const rz = camFwd.z + u * camRight.z + v * camUp.z;
+      const rl = Math.hypot(rx, ry, rz) || 1;
+      return { x: rx / rl, y: ry / rl, z: rz / rl };
+    }
+
+    // Exact 3D Ray-Plane Occlusion Resolver (Newell-Sancha Z-Interval Fast-Path + 2D Overlap Ray-Cast Topological Sort)
+    // Guarantees that whenever any two 3D primitives from different objects/sub-parts overlap on screen,
+    // the physically farther primitive along that exact pixel's 3D ray is ALWAYS drawn BEFORE the closer one!
+    function sortSceneQueueExact3D(W, H) {
+      const n = sceneQueue3D.length;
+      if (n <= 1) return;
+
+      // Step 1: Fast O(N log N) baseline back-to-front centroid sort
+      sceneQueue3D.sort((a, b) => b.dist - a.dist);
+
+      // Step 2: Build directed occlusion edges (farIdx -> nearIdx) for screen-overlapping pairs
+      const adj = new Array(n);
+      const inDeg = new Int32Array(n);
+      for (let i = 0; i < n; i++) adj[i] = [];
+
+      for (let i = 0; i < n; i++) {
+        const A = sceneQueue3D[i];
+        const aMinX = A.minX, aMaxX = A.maxX, aMinY = A.minY, aMaxY = A.maxY;
+        const aMinCz = A.minCz, aMaxCz = A.maxCz;
+        const aMesh = A.meshId;
+
+        for (let j = i + 1; j < n; j++) {
+          const B = sceneQueue3D[j];
+          if (aMesh === B.meshId) continue;
+          // 1. Fast 2D screen AABB reject
+          if (aMaxX <= B.minX || B.maxX <= aMinX || aMaxY <= B.minY || B.maxY <= aMinY) continue;
+
+          // 2. Exact Newell-Sancha 1D Camera-Z Interval Fast-Path (0 polygon clips, local 8m Z-band!)
+          if (aMinCz >= B.maxCz) {
+            if (aMinCz - B.maxCz < 8.0) {
+              adj[i].push(j);
+              inDeg[j]++;
+            }
+            continue;
+          }
+          if (B.minCz >= aMaxCz) {
+            if (B.minCz - aMaxCz < 8.0) {
+              adj[j].push(i);
+              inDeg[i]++;
+            }
+            continue;
+          }
+
+          // 3. Both 2D screen AABBs AND 1D camera-Z intervals overlap: resolve exact ray-surface hit depth!
+          if (A.isFace && B.isFace) {
+            const ov = intersectConvexPolys2D(A.proj, B.proj);
+            if (!ov) continue;
+            let area2 = 0, cx = 0, cy = 0;
+            for (let k = 0; k < ov.length; k++) {
+              const p = ov[k], q = ov[(k + 1) % ov.length];
+              area2 += p.x * q.y - q.x * p.y;
+              cx += p.x; cy += p.y;
+            }
+            if (Math.abs(area2) < 0.40) continue; // Sub-quarter-pixel grazing touch -> ignore
+            cx /= ov.length; cy /= ov.length;
+
+            const ray = screenPixelToUnitRay3D(cx, cy, W, H);
+            const denA = A.nx * ray.x + A.ny * ray.y + A.nz * ray.z;
+            const denB = B.nx * ray.x + B.ny * ray.y + B.nz * ray.z;
+            if (Math.abs(denA) < 1e-6 || Math.abs(denB) < 1e-6) continue;
+
+            const tA = (A.planeD - (A.nx * camPos.x + A.ny * camPos.y + A.nz * camPos.z)) / denA;
+            const tB = (B.planeD - (B.nx * camPos.x + B.ny * camPos.y + B.nz * camPos.z)) / denB;
+            if (tA <= 0.05 || tB <= 0.05) continue;
+
+            if (tA > tB + 0.003) {
+              adj[i].push(j);
+              inDeg[j]++;
+            } else if (tB > tA + 0.003) {
+              adj[j].push(i);
+              inDeg[i]++;
+            }
+          } else if (A.isFace !== B.isFace) {
+            const faceIdx = A.isFace ? i : j;
+            const lineIdx = A.isFace ? j : i;
+            const F = sceneQueue3D[faceIdx];
+            const L = sceneQueue3D[lineIdx];
+            let votesFarFace = 0, votesNearFace = 0;
+            for (let s = 0; s < L.samples.length; s++) {
+              const smp = L.samples[s];
+              if (!pointInConvexPoly2D(smp.sx, smp.sy, F.proj)) continue;
+              const ray = screenPixelToUnitRay3D(smp.sx, smp.sy, W, H);
+              const denF = F.nx * ray.x + F.ny * ray.y + F.nz * ray.z;
+              if (Math.abs(denF) < 1e-6) continue;
+              const tF = (F.planeD - (F.nx * camPos.x + F.ny * camPos.y + F.nz * camPos.z)) / denF;
+              if (tF <= 0.05) continue;
+              if (tF < smp.rayT - 0.02) votesNearFace++;
+              else if (tF > smp.rayT + 0.02) votesFarFace++;
+            }
+            if (votesNearFace > votesFarFace) {
+              adj[lineIdx].push(faceIdx);
+              inDeg[faceIdx]++;
+            } else if (votesFarFace > votesNearFace) {
+              adj[faceIdx].push(lineIdx);
+              inDeg[lineIdx]++;
+            }
+          }
+        }
+      }
+
+      // Step 3: Fast Priority Topological Sort (tracks firstUnplaced cursor to avoid scanning from 0)
+      const sorted = new Array(n);
+      const placed = new Uint8Array(n);
+      let count = 0;
+      let firstOpen = 0;
+
+      while (count < n) {
+        while (firstOpen < n && placed[firstOpen]) firstOpen++;
+        let pick = -1;
+        for (let k = firstOpen; k < n; k++) {
+          if (!placed[k] && inDeg[k] === 0) {
+            pick = k;
+            break;
+          }
+        }
+        if (pick === -1) {
+          pick = firstOpen; // Rare cyclic overlap fallback
+        }
+        placed[pick] = 1;
+        sorted[count++] = sceneQueue3D[pick];
+        const neighbors = adj[pick];
+        for (let m = 0; m < neighbors.length; m++) {
+          inDeg[neighbors[m]]--;
+        }
+      }
+
+      for (let i = 0; i < n; i++) sceneQueue3D[i] = sorted[i];
+    }
+
     // Transform Vessel Local Coordinates (x_fwd, y_stbd, z_up) to World Coordinates
     function boatToWorld(lx, ly, lz) {
       const cosP = Math.cos(simState.psi_rad);
       const sinP = Math.sin(simState.psi_rad);
-      // Include visual roll and pitch
       const rz = lz - ly * Math.sin(simState.roll_rad) + lx * Math.sin(simState.pitch_rad);
       return {
         x: simState.x_m + lx * sinP + ly * cosP,
@@ -3170,526 +3651,834 @@
       };
     }
 
-    // Draw a 3D Timber Piling with Top Cap, Elastic Impact Flex & Inch-Accurate Clearance Badge
-    function drawTimberPiling3D(px, py, radiusM, heightM, badgeText, badgeColor, pilingId) {
-      const W = canvas.width, H = canvas.height;
+    // Check if a 3D world point (such as a piling cap) lies behind the active boat's hull/superstructure along the camera ray
+    function isPointBehindActiveBoat3D(wx, wy, wz, pkg) {
+      if (camMode === "helm_aft") return false;
+      const rayDx = wx - camPos.x, rayDy = wy - camPos.y, rayDz = wz - camPos.z;
+      const cosP = Math.cos(simState.psi_rad), sinP = Math.sin(simState.psi_rad);
+      const maxBoatZ = pkg.id === "cruiser-52-2023" ? 3.35 : (pkg.id === "pursuit-s358-2023" ? 2.65 : 1.55);
+      const hL = pkg.loa_m * 0.5;
+      const hB = pkg.beam_m * 0.5;
+      // Sample 8 points along the segment from camera toward the point (t in [0.25, 0.96])
+      for (let k = 1; k <= 8; k++) {
+        const t = 0.20 + (k / 8) * 0.76;
+        const sx = camPos.x + rayDx * t;
+        const sy = camPos.y + rayDy * t;
+        const sz = camPos.z + rayDz * t;
+        if (sz < 0 || sz > maxBoatZ) continue;
+        const relX = sx - simState.x_m;
+        const relY = sy - simState.y_m;
+        const lx = relX * sinP + relY * cosP;
+        const ly = relX * cosP - relY * sinP;
+        if (Math.abs(lx) <= hL * 0.96 && Math.abs(ly) <= hB * 0.92) {
+          const hullZ = pkg.id === "cruiser-52-2023" ? 1.75 : (pkg.id === "pursuit-s358-2023" ? 1.25 : 0.95);
+          if (sz <= hullZ) return true;
+          if (pkg.id === "cruiser-52-2023" && lx >= -3.6 && lx <= 2.4 && Math.abs(ly) <= hB * 0.75 && sz <= 3.35) return true;
+          if (pkg.id === "pursuit-s358-2023" && lx >= -1.95 && lx <= 1.25 && Math.abs(ly) <= hB * 0.70 && sz >= 2.45 && sz <= 2.70) return true;
+        }
+      }
+      return false;
+    }
+
+    // Enqueue Subdivided Watertight 3D Dock / Finger Pier / Seawall Box (exact match to physics collider)
+    function enqueueMarinaBox3D(minX, maxX, minY, maxY, minZ, maxZ, topColor, wallColor, trimColor, segLenM = 2.2, tag = "dock", meshId = null) {
+      const mId = meshId || tag;
+      const spanX = maxX - minX;
+      const spanY = maxY - minY;
+      const nx = Math.max(1, Math.ceil(spanX / segLenM));
+      const ny = Math.max(1, Math.ceil(spanY / segLenM));
+      const dx = spanX / nx;
+      const dy = spanY / ny;
+
+      for (let ix = 0; ix < nx; ix++) {
+        const x0 = minX + ix * dx;
+        const x1 = x0 + dx;
+        for (let iy = 0; iy < ny; iy++) {
+          const y0 = minY + iy * dy;
+          const y1 = y0 + dy;
+          const insidePt = { x: 0.5 * (x0 + x1), y: 0.5 * (y0 + y1), z: 0.5 * (minZ + maxZ) };
+
+          // Top Decking Quad
+          enqueueFace3D([
+            { x: x0, y: y0, z: maxZ },
+            { x: x1, y: y0, z: maxZ },
+            { x: x1, y: y1, z: maxZ },
+            { x: x0, y: y1, z: maxZ }
+          ], topColor, trimColor, 0.9, { insidePt, lit: true, tag, meshId: mId });
+
+          // Outer Boundary Vertical Dock Skirts (z = minZ..maxZ)
+          if (iy === 0) {
+            enqueueFace3D([
+              { x: x0, y: y0, z: minZ },
+              { x: x1, y: y0, z: minZ },
+              { x: x1, y: y0, z: maxZ },
+              { x: x0, y: y0, z: maxZ }
+            ], wallColor, null, 0.8, { insidePt, lit: true, tag, meshId: mId });
+          }
+          if (iy === ny - 1) {
+            enqueueFace3D([
+              { x: x1, y: y1, z: minZ },
+              { x: x0, y: y1, z: minZ },
+              { x: x0, y: y1, z: maxZ },
+              { x: x1, y: y1, z: maxZ }
+            ], wallColor, null, 0.8, { insidePt, lit: true, tag, meshId: mId });
+          }
+          if (ix === 0) {
+            enqueueFace3D([
+              { x: x0, y: y1, z: minZ },
+              { x: x0, y: y0, z: minZ },
+              { x: x0, y: y0, z: maxZ },
+              { x: x0, y: y1, z: maxZ }
+            ], wallColor, null, 0.8, { insidePt, lit: true, tag, meshId: mId });
+          }
+          if (ix === nx - 1) {
+            enqueueFace3D([
+              { x: x1, y: y0, z: minZ },
+              { x: x1, y: y1, z: minZ },
+              { x: x1, y: y1, z: maxZ },
+              { x: x1, y: y0, z: maxZ }
+            ], wallColor, null, 0.8, { insidePt, lit: true, tag, meshId: mId });
+          }
+        }
+      }
+    }
+
+    // Draw Water-Level Ripple Ring around Piling Base (drawn on Water Surface Layer BEFORE 3D solids so it never paints over hulls!)
+    function drawPilingWaterlineRing3D(px, py, radiusM, pilingId) {
+      const isStruck = simState.impact_timer_s > 1.2 && simState.struck_piling_id === pilingId;
+      const ringScale = isStruck ? 2.1 : 1.38;
+      const ringPts = [];
+      const segs = 14;
+      for (let i = 0; i < segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        ringPts.push({ x: px + Math.cos(a) * radiusM * ringScale, y: py + Math.sin(a) * radiusM * ringScale, z: 0.015 });
+      }
+      drawPoly3D(ringPts, null, isStruck ? "rgba(244, 63, 94, 0.90)" : "rgba(148, 163, 184, 0.32)", isStruck ? 2.4 : 1.1);
+    }
+
+    // Enqueue True 3D Cylindrical Timber Piling (12 sides × 4 vertical tiers, back-face culled & exact ray-plane depth-sorted!)
+    // Returns HUD badge descriptor to render cleanly in the HUD overlay pass
+    function enqueueTimberPiling3D(px, py, radiusM, heightM, badgeText, badgeColor, pilingId) {
       const isStruck = simState.impact_timer_s > 1.2 && simState.struck_piling_id === pilingId;
       const flexDecay = isStruck ? Math.sin((simState.impact_timer_s - 1.2) * 18.0) * ((simState.impact_timer_s - 1.2) / 1.2) : 0;
       const flexX = isStruck ? -simState.impact_nx * 0.22 * flexDecay : 0;
       const flexY = isStruck ? -simState.impact_ny * 0.22 * flexDecay : 0;
 
-      const base = project3D(px, py, 0, W, H);
-      const top = project3D(px + flexX, py + flexY, heightM, W, H);
-      if (!base || !top) return;
+      const sides = 12;
+      const tiers = 4;
+      const baseWood = isStruck ? "#dc2626" : "#6d4c41";
+      const bandColor = isStruck ? "#fca5a5" : "#3e2723";
+      const meshId = "piling:" + pilingId;
 
-      const rBase = Math.max(3, radiusM * base.scale);
-      const rTop = Math.max(3, radiusM * top.scale);
+      for (let t = 0; t < tiers; t++) {
+        const f0 = t / tiers;
+        const f1 = (t + 1) / tiers;
+        const z0 = f0 * heightM;
+        const z1 = f1 * heightM;
+        const cx0 = px + flexX * f0, cy0 = py + flexY * f0;
+        const cx1 = px + flexX * f1, cy1 = py + flexY * f1;
+        const insidePt = { x: 0.5 * (cx0 + cx1), y: 0.5 * (cy0 + cy1), z: 0.5 * (z0 + z1) };
 
-      // Waterline reflection / impact splash ring
-      ctx.strokeStyle = isStruck ? "rgba(244, 63, 94, 0.9)" : "rgba(148, 163, 184, 0.35)";
-      ctx.lineWidth = isStruck ? 2.5 : 1.2;
-      ctx.beginPath();
-      ctx.ellipse(base.x, base.y, rBase * (isStruck ? 2.2 : 1.4), rBase * (isStruck ? 1.1 : 0.65), 0, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Piling trunk cylinder
-      const grad = ctx.createLinearGradient(base.x - rBase, base.y, base.x + rBase, base.y);
-      if (isStruck) {
-        grad.addColorStop(0, "#7f1d1d");
-        grad.addColorStop(0.45, "#ef4444");
-        grad.addColorStop(1, "#450a0a");
-      } else {
-        grad.addColorStop(0, "#3e2723");
-        grad.addColorStop(0.45, "#795548");
-        grad.addColorStop(1, "#271815");
+        for (let s = 0; s < sides; s++) {
+          const a0 = (s / sides) * Math.PI * 2;
+          const a1 = ((s + 1) / sides) * Math.PI * 2;
+          const quad = [
+            { x: cx0 + Math.cos(a0) * radiusM, y: cy0 + Math.sin(a0) * radiusM, z: z0 },
+            { x: cx0 + Math.cos(a1) * radiusM, y: cy0 + Math.sin(a1) * radiusM, z: z0 },
+            { x: cx1 + Math.cos(a1) * radiusM, y: cy1 + Math.sin(a1) * radiusM, z: z1 },
+            { x: cx1 + Math.cos(a0) * radiusM, y: cy1 + Math.sin(a0) * radiusM, z: z1 }
+          ];
+          const isRubBand = (t === 1); // Dark chafe wear band around dock/rub-rail height
+          enqueueFace3D(quad, isRubBand ? bandColor : baseWood, null, 0.8, {
+            insidePt,
+            lit: true,
+            tag: "piling",
+            meshId,
+            id: pilingId
+          });
+        }
       }
 
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.moveTo(base.x - rBase, base.y);
-      ctx.lineTo(top.x - rTop, top.y);
-      ctx.lineTo(top.x + rTop, top.y);
-      ctx.lineTo(base.x + rBase, base.y);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = isStruck ? "#fca5a5" : "#a1887f";
-      ctx.lineWidth = isStruck ? 2 : 1;
-      ctx.stroke();
-
-      // White/Weathered Piling Top Cone Cap
-      ctx.fillStyle = isStruck ? "#fecdd3" : "#e2e8f0";
-      ctx.beginPath();
-      ctx.ellipse(top.x, top.y, rTop, rTop * 0.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Floating Real-Time Clearance Callout Badge
-      if (badgeText) {
-        const bx = top.x;
-        const by = top.y - 16;
-        ctx.font = "bold 11px 'JetBrains Mono', monospace";
-        const tw = ctx.measureText(badgeText).width + 12;
-        ctx.fillStyle = "rgba(9, 14, 22, 0.9)";
-        ctx.strokeStyle = badgeColor;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.roundRect(bx - tw / 2, by - 11, tw, 18, 5);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = badgeColor;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(badgeText, bx, by - 2);
+      // 3D Weathered White/Fiberglass Piling Top Cap
+      const topCx = px + flexX, topCy = py + flexY;
+      const capPts = [];
+      for (let s = 0; s < sides; s++) {
+        const a = (s / sides) * Math.PI * 2;
+        capPts.push({ x: topCx + Math.cos(a) * radiusM, y: topCy + Math.sin(a) * radiusM, z: heightM });
       }
+      enqueueFace3D(capPts, isStruck ? "#fecdd3" : "#e2e8f0", isStruck ? "#f43f5e" : "#94a3b8", 1.0, {
+        insidePt: { x: topCx, y: topCy, z: heightM - 0.5 },
+        lit: true,
+        tag: "piling_cap",
+        meshId,
+        id: pilingId
+      });
+
+      if (!badgeText) return null;
+      return { wx: topCx, wy: topCy, wz: heightM, text: badgeText, color: badgeColor, pilingId };
     }
 
-    // Draw the Neighboring 52-Ft Flybridge Motor Yacht (Windward of Target Slip) creating CB-01 Wind Shadow
-    function drawNeighbor52Yacht3D(halfSlipM) {
-      const nx = -halfSlipM - 4.1; // Moored in the adjacent windward slip (West -X)
-      const ny = 7.4;              // Stern near main dock, bow at Y = 15.2m
-      const hL = 7.8;              // 52 ft LOA
-      const hB = 2.3;              // 15.2 ft beam
-
-      const deckPts = [
-        { x: nx - hB, y: ny - hL, z: 1.65 },
-        { x: nx + hB, y: ny - hL, z: 1.65 },
-        { x: nx + hB * 0.85, y: ny + hL * 0.65, z: 1.85 },
-        { x: nx, y: ny + hL, z: 2.0 },
-        { x: nx - hB * 0.85, y: ny + hL * 0.65, z: 1.85 }
-      ];
-      const wlPts = [
-        { x: nx - hB, y: ny - hL, z: 0.0 },
-        { x: nx + hB, y: ny - hL, z: 0.0 },
-        { x: nx + hB * 0.85, y: ny + hL * 0.65, z: 0.0 },
-        { x: nx, y: ny + hL * 0.95, z: 0.0 },
-        { x: nx - hB * 0.85, y: ny + hL * 0.65, z: 0.0 }
+    // Enqueue Watertight Subdivided Neighboring 52-Ft Flybridge Motor Yacht (exact match to physics collider)
+    function enqueueNeighbor52Yacht3D(halfSlipM) {
+      const nx = -halfSlipM - 4.1;
+      const ny = 7.4;   // Y spans [-0.4, +15.2] matching neighbor_52 collider!
+      const hL = 7.8;
+      const hB = 2.3;
+      const st = [
+        { u: -1.00, w: 0.90, z: 1.55 },
+        { u: -0.45, w: 1.00, z: 1.65 },
+        { u:  0.15, w: 0.98, z: 1.75 },
+        { u:  0.65, w: 0.78, z: 1.88 },
+        { u:  1.00, w: 0.00, z: 2.02 }
       ];
 
-      drawPoly3D([wlPts[1], wlPts[2], deckPts[2], deckPts[1]], "rgba(30, 41, 59, 0.92)", "rgba(148, 163, 184, 0.45)", 1.5);
-      drawPoly3D([wlPts[2], wlPts[3], deckPts[3], deckPts[2]], "rgba(39, 52, 73, 0.92)", "rgba(148, 163, 184, 0.45)", 1.5);
-      drawPoly3D(deckPts, "rgba(51, 65, 85, 0.9)", "rgba(203, 213, 225, 0.5)", 1.5);
+      for (let i = 0; i < st.length - 1; i++) {
+        const a = st[i], b = st[i + 1];
+        const y0 = ny + a.u * hL, y1 = ny + b.u * hL;
+        const insidePt = { x: nx, y: 0.5 * (y0 + y1), z: 0.85 };
 
-      const fbBase = [
-        { x: nx - hB * 0.78, y: ny - hL * 0.55, z: 1.7 },
-        { x: nx + hB * 0.78, y: ny - hL * 0.55, z: 1.7 },
-        { x: nx + hB * 0.72, y: ny + hL * 0.35, z: 1.75 },
-        { x: nx - hB * 0.72, y: ny + hL * 0.35, z: 1.75 }
-      ];
-      const fbTop = [
-        { x: nx - hB * 0.68, y: ny - hL * 0.48, z: 3.85 },
-        { x: nx + hB * 0.68, y: ny - hL * 0.48, z: 3.85 },
-        { x: nx + hB * 0.60, y: ny + hL * 0.22, z: 3.85 },
-        { x: nx - hB * 0.60, y: ny + hL * 0.22, z: 3.85 }
-      ];
-      drawPoly3D([fbBase[1], fbBase[2], fbTop[2], fbTop[1]], "rgba(71, 85, 105, 0.85)", "#94a3b8", 1.2);
-      drawPoly3D([fbBase[2], fbBase[3], fbTop[3], fbTop[2]], "rgba(51, 65, 85, 0.85)", "#94a3b8", 1.2);
-      drawPoly3D(fbTop, "rgba(100, 116, 139, 0.9)", "#cbd5e1", 1.5);
+        // Port (-X) & Starboard (+X) Planar Triangulated Opaque Hull Sides
+        enqueueTriangulatedQuad3D(
+          { x: nx - a.w * hB * 0.94, y: y0, z: 0.0 },
+          { x: nx - b.w * hB * 0.94, y: y1, z: 0.0 },
+          { x: nx - b.w * hB,        y: y1, z: b.z },
+          { x: nx - a.w * hB,        y: y0, z: a.z },
+          "#1e293b", { insidePt, lit: true, tag: "moored_yacht", meshId: "yacht_hull:n52" }
+        );
+        enqueueTriangulatedQuad3D(
+          { x: nx + a.w * hB * 0.94, y: y0, z: 0.0 },
+          { x: nx + a.w * hB,        y: y0, z: a.z },
+          { x: nx + b.w * hB,        y: y1, z: b.z },
+          { x: nx + b.w * hB * 0.94, y: y1, z: 0.0 },
+          "#1e293b", { insidePt, lit: true, tag: "moored_yacht", meshId: "yacht_hull:n52" }
+        );
 
-      const W = canvas.width, H = canvas.height;
-      const lblPt = project3D(nx, ny, 4.4, W, H);
-      if (lblPt) {
-        ctx.font = "bold 10px 'Inter', sans-serif";
-        ctx.fillStyle = "rgba(245, 158, 11, 0.92)";
-        ctx.textAlign = "center";
-        ctx.fillText("52' Windward Neighbor Yacht (Casts Slip Wind-Shadow Lee)", lblPt.x, lblPt.y);
+        // Port & Starboard Planar Triangulated Deck Slices
+        if (b.w > 0.01) {
+          enqueueTriangulatedQuad3D(
+            { x: nx,            y: y0, z: a.z },
+            { x: nx - a.w * hB, y: y0, z: a.z },
+            { x: nx - b.w * hB, y: y1, z: b.z },
+            { x: nx,            y: y1, z: b.z },
+            "#334155", { insidePt, lit: true, tag: "moored_yacht", meshId: "yacht_deck:n52" }
+          );
+          enqueueTriangulatedQuad3D(
+            { x: nx,            y: y0, z: a.z },
+            { x: nx,            y: y1, z: b.z },
+            { x: nx + b.w * hB, y: y1, z: b.z },
+            { x: nx + a.w * hB, y: y0, z: a.z },
+            "#334155", { insidePt, lit: true, tag: "moored_yacht", meshId: "yacht_deck:n52" }
+          );
+        } else {
+          enqueueFace3D([
+            { x: nx,            y: y0, z: a.z },
+            { x: nx - a.w * hB, y: y0, z: a.z },
+            { x: nx,            y: y1, z: b.z }
+          ], "#334155", null, 0.8, { insidePt, lit: true, tag: "moored_yacht", meshId: "yacht_deck:n52" });
+          enqueueFace3D([
+            { x: nx,            y: y0, z: a.z },
+            { x: nx,            y: y1, z: b.z },
+            { x: nx + a.w * hB, y: y0, z: a.z }
+          ], "#334155", null, 0.8, { insidePt, lit: true, tag: "moored_yacht", meshId: "yacht_deck:n52" });
+        }
       }
+
+      // Transom Stern Wall at y = ny - hL
+      enqueueFace3D([
+        { x: nx - 0.90 * hB * 0.94, y: ny - hL, z: 0.0 },
+        { x: nx + 0.90 * hB * 0.94, y: ny - hL, z: 0.0 },
+        { x: nx + 0.90 * hB,        y: ny - hL, z: 1.55 },
+        { x: nx - 0.90 * hB,        y: ny - hL, z: 1.55 }
+      ], "#0f172a", "#475569", 1.0, { insidePt: { x: nx, y: ny - hL + 1.0, z: 0.8 }, lit: true, tag: "moored_yacht", meshId: "yacht_hull:n52" });
+
+      // Enclosed Flybridge Superstructure (2 longitudinal bays, 100% opaque)
+      enqueueMarinaBox3D(nx - hB * 0.70, nx + hB * 0.70, ny - hL * 0.52, ny + hL * 0.28, 1.65, 3.85, "#64748b", "#475569", "#cbd5e1", 3.2, "moored_yacht", "yacht_cabin:n52");
+
+      return { wx: nx, wy: ny, wz: 4.35, text: "52' Windward Neighbor Yacht (Casts Slip Wind-Shadow Lee)", color: "rgba(245, 158, 11, 0.92)" };
     }
 
-    // Draw Additional Moored Marina Yachts (South Slip Row & North Side-Tie Fuel Pocket Flanking Yachts)
-    function drawMooredMarinaYacht3D(cx, cy, psiRad, loaM, beamM, hullFill, deckFill, labelText) {
+    // Enqueue Watertight Subdivided Moored Marina Yachts (South Row & North Fuel Pocket Flanking Yachts)
+    function enqueueMooredMarinaYacht3D(cx, cy, psiRad, loaM, beamM, hullHex, deckHex, labelText, yachtKey = "y") {
       const hL = loaM * 0.5;
       const hB = beamM * 0.5;
       const cosP = Math.cos(psiRad), sinP = Math.sin(psiRad);
+      const hullMesh = "yacht_hull:" + yachtKey;
+      const deckMesh = "yacht_deck:" + yachtKey;
+      const cabMesh  = "yacht_cabin:" + yachtKey;
       function toW(lx, ly, lz) {
         return { x: cx + lx * sinP + ly * cosP, y: cy + lx * cosP - ly * sinP, z: lz };
       }
-      const contour = [
-        { x: -hL,      y: -hB * 0.85, z: 1.25 },
-        { x:  hL * 0.5, y: -hB,       z: 1.40 },
-        { x:  hL,      y:  0,         z: 1.55 },
-        { x:  hL * 0.5, y:  hB,       z: 1.40 },
-        { x: -hL,      y:  hB * 0.85, z: 1.25 }
+
+      const st = [
+        { u: -1.00, w: 0.88, z: 1.22 },
+        { u: -0.40, w: 1.00, z: 1.30 },
+        { u:  0.25, w: 0.94, z: 1.38 },
+        { u:  0.68, w: 0.66, z: 1.48 },
+        { u:  1.00, w: 0.00, z: 1.58 }
       ];
-      const deckW = contour.map(p => toW(p.x, p.y, p.z));
-      const wlW = contour.map(p => toW(p.x * 0.96, p.y * 0.92, 0.0));
-      for (let i = 0; i < contour.length; i++) {
-        const nxt = (i + 1) % contour.length;
-        drawPoly3D([wlW[i], wlW[nxt], deckW[nxt], deckW[i]], hullFill, "rgba(148, 163, 184, 0.4)", 1.2);
+
+      for (let i = 0; i < st.length - 1; i++) {
+        const a = st[i], b = st[i + 1];
+        const x0 = a.u * hL, x1 = b.u * hL;
+        const insidePt = toW(0.5 * (x0 + x1), 0, 0.65);
+
+        // Port & Starboard Planar Triangulated Opaque Hull Sides
+        enqueueTriangulatedQuad3D(
+          toW(x0, -a.w * hB * 0.93, 0.0),
+          toW(x1, -b.w * hB * 0.93, 0.0),
+          toW(x1, -b.w * hB,        b.z),
+          toW(x0, -a.w * hB,        a.z),
+          hullHex, { insidePt, lit: true, tag: "moored_yacht", meshId: hullMesh }
+        );
+        enqueueTriangulatedQuad3D(
+          toW(x0,  a.w * hB * 0.93, 0.0),
+          toW(x0,  a.w * hB,        a.z),
+          toW(x1,  b.w * hB,        b.z),
+          toW(x1,  b.w * hB * 0.93, 0.0),
+          hullHex, { insidePt, lit: true, tag: "moored_yacht", meshId: hullMesh }
+        );
+
+        // Deck Slices
+        if (b.w > 0.01) {
+          enqueueTriangulatedQuad3D(
+            toW(x0, 0, a.z), toW(x0, -a.w * hB, a.z), toW(x1, -b.w * hB, b.z), toW(x1, 0, b.z),
+            deckHex, { insidePt, lit: true, tag: "moored_yacht", meshId: deckMesh }
+          );
+          enqueueTriangulatedQuad3D(
+            toW(x0, 0, a.z), toW(x1, 0, b.z), toW(x1, b.w * hB, b.z), toW(x0, a.w * hB, a.z),
+            deckHex, { insidePt, lit: true, tag: "moored_yacht", meshId: deckMesh }
+          );
+        } else {
+          enqueueFace3D([toW(x0, 0, a.z), toW(x0, -a.w * hB, a.z), toW(x1, 0, b.z)], deckHex, null, 0.8, { insidePt, lit: true, tag: "moored_yacht", meshId: deckMesh });
+          enqueueFace3D([toW(x0, 0, a.z), toW(x1, 0, b.z), toW(x0, a.w * hB, a.z)],  deckHex, null, 0.8, { insidePt, lit: true, tag: "moored_yacht", meshId: deckMesh });
+        }
       }
-      drawPoly3D(deckW, deckFill, "rgba(203, 213, 225, 0.45)", 1.3);
 
-      // Cabin house
-      const cab = [
-        toW(-hL * 0.45, -hB * 0.65, 2.35),
-        toW( hL * 0.25, -hB * 0.58, 2.35),
-        toW( hL * 0.25,  hB * 0.58, 2.35),
-        toW(-hL * 0.45,  hB * 0.65, 2.35)
-      ];
-      drawPoly3D(cab, "rgba(71, 85, 105, 0.88)", "rgba(203, 213, 225, 0.5)", 1.2);
+      // Transom Wall
+      enqueueFace3D([
+        toW(-hL, -0.88 * hB * 0.93, 0.0),
+        toW(-hL,  0.88 * hB * 0.93, 0.0),
+        toW(-hL,  0.88 * hB,        1.22),
+        toW(-hL, -0.88 * hB,        1.22)
+      ], hullHex, "#64748b", 0.9, { insidePt: toW(-hL + 0.8, 0, 0.6), lit: true, tag: "moored_yacht", meshId: hullMesh });
 
-      if (labelText) {
-        const W = canvas.width, H = canvas.height;
-        const lp = project3D(cx, cy, 3.0, W, H);
-        if (lp) {
-          ctx.font = "bold 9.5px 'Inter', sans-serif";
-          ctx.fillStyle = "rgba(148, 163, 184, 0.85)";
-          ctx.textAlign = "center";
-          ctx.fillText(labelText, lp.x, lp.y);
+      // Watertight 3D Cabin House (all 4 vertical walls + roof!)
+      const cx0 = -hL * 0.45, cx1 = hL * 0.25, cyW = hB * 0.62, cz0 = 1.32, cz1 = 2.38;
+      const cabIn = toW(0.5 * (cx0 + cx1), 0, 1.85);
+      const b0 = toW(cx0, -cyW, cz0), b1 = toW(cx1, -cyW * 0.9, cz0), b2 = toW(cx1, cyW * 0.9, cz0), b3 = toW(cx0, cyW, cz0);
+      const t0 = toW(cx0 + 0.2, -cyW * 0.88, cz1), t1 = toW(cx1 - 0.15, -cyW * 0.80, cz1), t2 = toW(cx1 - 0.15, cyW * 0.80, cz1), t3 = toW(cx0 + 0.2, cyW * 0.88, cz1);
+      enqueueFace3D([b0, b1, t1, t0], "#334155", "#94a3b8", 0.9, { insidePt: cabIn, lit: true, tag: "moored_yacht", meshId: cabMesh });
+      enqueueFace3D([b1, b2, t2, t1], "#1e293b", "#94a3b8", 0.9, { insidePt: cabIn, lit: true, tag: "moored_yacht", meshId: cabMesh });
+      enqueueFace3D([b2, b3, t3, t2], "#334155", "#94a3b8", 0.9, { insidePt: cabIn, lit: true, tag: "moored_yacht", meshId: cabMesh });
+      enqueueFace3D([b3, b0, t0, t3], "#475569", "#94a3b8", 0.9, { insidePt: cabIn, lit: true, tag: "moored_yacht", meshId: cabMesh });
+      enqueueFace3D([t0, t1, t2, t3], "#f1f5f9", "#94a3b8", 1.0, { insidePt: cabIn, lit: true, tag: "moored_yacht", meshId: cabMesh });
+
+      if (!labelText) return null;
+      return { wx: cx, wy: cy, wz: 2.95, text: labelText, color: "rgba(148, 163, 184, 0.88)" };
+    }
+
+    // Draw Water-Surface Prop-Wash Aeration Foam & Bow Thruster Water Jet (Pass 1 Water Layer so foam NEVER draws over hulls, decks, piers or pilings!)
+    function drawWaterSurfacePropAndThrusterPlumes3D(pkg) {
+      const W = canvas.width, H = canvas.height;
+      const t = simState.time_s;
+      const hB = pkg.beam_m * 0.5;
+
+      function drawWaterFoamDisc(wx, wy, wz, radiusM, fillStyle) {
+        const scr = project3D(wx, wy, wz, W, H);
+        if (!scr) return;
+        const rPx = Math.max(2, radiusM * scr.scale);
+        ctx.beginPath();
+        ctx.arc(scr.x, scr.y, rPx, 0, Math.PI * 2);
+        ctx.fillStyle = fillStyle;
+        ctx.fill();
+      }
+
+      function drawPlume(localX, localY, dirAngleRad, thrustNorm, isAstern) {
+        if (Math.abs(thrustNorm) < 0.04) return;
+        const count = 12;
+        const maxLen = (2.2 + Math.abs(thrustNorm) * 4.2) * (isAstern ? 0.76 : 1.0);
+        for (let i = 0; i < count; i++) {
+          const phase = ((t * 2.2 + i / count) % 1.0);
+          const dist = 0.35 + phase * maxLen;
+          const spread = (Math.sin(i * 7.3 + t * 5) * 0.25) * phase;
+          const px = localX + (isAstern ? 1 : -1) * Math.cos(dirAngleRad) * dist - Math.sin(dirAngleRad) * spread;
+          const py = localY + (isAstern ? -1 : 1) * Math.sin(dirAngleRad) * dist + Math.cos(dirAngleRad) * spread;
+          const worldPt = boatToWorld(px, py, 0.02);
+          const fill = isAstern
+            ? `rgba(125, 211, 252, ${(1 - phase) * 0.56})`
+            : `rgba(224, 242, 254, ${(1 - phase) * 0.54})`;
+          drawWaterFoamDisc(worldPt.x, worldPt.y, worldPt.z, 0.16 + phase * 0.32, fill);
+        }
+      }
+
+      const steerRad = pkg.propulsion.steerable_props ? (simState.wheel_actual_deg * Math.PI) / 180 : 0;
+      const sternPlumeX = -pkg.loa_m * 0.5 - 0.35;
+      if (pkg.propulsion.count === 1) {
+        drawPlume(sternPlumeX, 0, steerRad, simState.port_spool, simState.port_spool < 0);
+      } else {
+        drawPlume(sternPlumeX, -pkg.propulsion.lateral_y_m, steerRad, simState.port_spool, simState.port_spool < 0);
+        drawPlume(sternPlumeX,  pkg.propulsion.lateral_y_m, steerRad, simState.stbd_spool, simState.stbd_spool < 0);
+      }
+
+      // Bow Thruster Water Jet (emerges cleanly outside the hull tunnel on the water surface)
+      if (pkg.thruster.installed && Math.abs(simState.thruster_spool) > 0.05) {
+        const jetSign = simState.thruster_spool > 0 ? -1 : 1;
+        const tunnelExitHalfBeam = hB * 0.62;
+        for (let i = 0; i < 11; i++) {
+          const phase = ((t * 3.0 + i / 11) % 1.0);
+          const dist = tunnelExitHalfBeam + 0.15 + phase * 2.85;
+          const worldPt = boatToWorld(pkg.thruster.x_m + Math.sin(i * 4 + t) * 0.16, jetSign * dist, 0.025);
+          drawWaterFoamDisc(worldPt.x, worldPt.y, worldPt.z, 0.14 + phase * 0.28, `rgba(52, 211, 153, ${(1 - phase) * 0.68})`);
         }
       }
     }
 
-    // Draw 3D Fairway-to-Berth Approach Corridor, Turn/Pivot Zone & Target Berth Box on the Water
-    function drawFairwayApproachGuide3D(pkg) {
-      const W = canvas.width, H = canvas.height;
+    // Helper: Enqueue a Watertight 3D Oriented Box in Boat-Local Coordinates (for Outboards, Sterndrive, Swim Platform, Console)
+    function enqueueBoatLocalBox3D(cx, cy, z0, z1, yawRad, backLen, fwdLen, halfWid, topCol, sideCol, accentCol, tag = "boat", meshId = "boat_box") {
+      const c = Math.cos(yawRad), s = Math.sin(yawRad);
+      const localCorners = [
+        { x: cx - backLen * c - halfWid * s, y: cy - backLen * s + halfWid * c },
+        { x: cx + fwdLen * c  - halfWid * s, y: cy + fwdLen * s  + halfWid * c },
+        { x: cx + fwdLen * c  + halfWid * s, y: cy + fwdLen * s  - halfWid * c },
+        { x: cx - backLen * c + halfWid * s, y: cy - backLen * s - halfWid * c }
+      ];
+      const bot = localCorners.map(p => boatToWorld(p.x, p.y, z0));
+      const top = localCorners.map(p => boatToWorld(p.x, p.y, z1));
+      const insidePt = boatToWorld(cx + 0.5 * (fwdLen - backLen) * c, cy + 0.5 * (fwdLen - backLen) * s, 0.5 * (z0 + z1));
+
+      for (let i = 0; i < 4; i++) {
+        const n = (i + 1) % 4;
+        enqueueFace3D([bot[i], bot[n], top[n], top[i]], sideCol, accentCol, 1.0, { insidePt, lit: true, tag, meshId });
+      }
+      enqueueFace3D(top, topCol, accentCol, 1.1, { insidePt, lit: true, tag, meshId });
+    }
+
+    // Enqueue the Active 3D Boat Hull, Rub-Rail, Foredeck/Cockpit, Superstructure & Swiveling Propulsion
+    // Hull stations match `getHullPolygon2D(pkg)` to 0.0 mm so visual clearance === physical collision clearance!
+    function enqueueActiveBoat3D(pkg) {
+      const hL = pkg.loa_m * 0.5;
+      const hB = pkg.beam_m * 0.5;
+      const zFreeBow = pkg.id === "cruiser-52-2023" ? 1.85 : (pkg.id === "pursuit-s358-2023" ? 1.42 : 1.02);
+      const zFreeStern = pkg.id === "cruiser-52-2023" ? 1.32 : (pkg.id === "pursuit-s358-2023" ? 0.94 : 0.78);
+
+      // 11 Hull Stations subdivided directly from `getHullPolygon2D` vertices:
+      // (-1.00, 0.88), (-0.55, 0.96), (-0.10, 1.00), (+0.35, 0.88), (+0.72, 0.54), (+1.00, 0.00)
+      const stations = [
+        { u: -1.000, w: 0.880, wl: 0.95 },
+        { u: -0.775, w: 0.920, wl: 0.95 },
+        { u: -0.550, w: 0.960, wl: 0.95 },
+        { u: -0.325, w: 0.980, wl: 0.95 },
+        { u: -0.100, w: 1.000, wl: 0.94 },
+        { u:  0.125, w: 0.940, wl: 0.92 },
+        { u:  0.350, w: 0.880, wl: 0.88 },
+        { u:  0.535, w: 0.710, wl: 0.83 },
+        { u:  0.720, w: 0.540, wl: 0.77 },
+        { u:  0.860, w: 0.270, wl: 0.72 },
+        { u:  1.000, w: 0.000, wl: 0.00 }
+      ].map(st => {
+        const f = (st.u + 1.0) * 0.5;
+        return {
+          lx: st.u * hL,
+          ly: st.w * hB,
+          wlLy: st.w * st.wl * hB,
+          zDeck: zFreeStern + (zFreeBow - zFreeStern) * Math.pow(f, 0.85),
+          u: st.u
+        };
+      });
+
+      const cockpitDeckCol = pkg.id === "cruiser-52-2023" ? "#d6d3d1" : (pkg.id === "pursuit-s358-2023" ? "#e2e8f0" : "#cbd5e1");
+      const foreDeckCol = pkg.hullColors.deck;
+
+      // 1. Subdivided Watertight Planar-Triangulated Hull Topsides (z = 0.0..zDeck), Rub-Rail Bumper & Deck Slices
+      for (let i = 0; i < stations.length - 1; i++) {
+        const a = stations[i];
+        const b = stations[i + 1];
+        const insidePt = boatToWorld(0.5 * (a.lx + b.lx), 0, 0.45 * (a.zDeck + b.zDeck));
+        const zRubA = a.zDeck - 0.10;
+        const zRubB = b.zDeck - 0.10;
+
+        // Port (-Y_local) Planar-Triangulated Lower Hull Topside (starts flush at water plane z = 0.0!) + Coplanar Rub-Rail Band
+        if (b.ly > 0.005) {
+          enqueueTriangulatedQuad3D(
+            boatToWorld(a.lx, -a.wlLy, 0.0),
+            boatToWorld(b.lx, -b.wlLy, 0.0),
+            boatToWorld(b.lx, -b.ly,   zRubB),
+            boatToWorld(a.lx, -a.ly,   zRubA),
+            pkg.hullColors.topside,
+            { insidePt, lit: true, tag: "boat", meshId: "boat_hull" }
+          );
+        } else {
+          enqueueFace3D([
+            boatToWorld(a.lx, -a.wlLy, 0.0),
+            boatToWorld(b.lx,  0.0,    0.0),
+            boatToWorld(b.lx,  0.0,    zRubB),
+            boatToWorld(a.lx, -a.ly,   zRubA)
+          ], pkg.hullColors.topside, null, 0.8, { insidePt, lit: true, tag: "boat", meshId: "boat_hull" });
+        }
+
+        enqueueFace3D([
+          boatToWorld(a.lx, -a.ly, zRubA),
+          boatToWorld(b.lx, -b.ly, zRubB),
+          boatToWorld(b.lx, -b.ly, b.zDeck),
+          boatToWorld(a.lx, -a.ly, a.zDeck)
+        ], "#0f172a", pkg.hullColors.accent, 1.1, { insidePt, lit: true, tag: "boat", meshId: "boat_hull" });
+
+        // Starboard (+Y_local) Planar-Triangulated Lower Hull Topside + Coplanar Rub-Rail Band
+        if (b.ly > 0.005) {
+          enqueueTriangulatedQuad3D(
+            boatToWorld(a.lx,  a.wlLy, 0.0),
+            boatToWorld(a.lx,  a.ly,   zRubA),
+            boatToWorld(b.lx,  b.ly,   zRubB),
+            boatToWorld(b.lx,  b.wlLy, 0.0),
+            pkg.hullColors.topside,
+            { insidePt, lit: true, tag: "boat", meshId: "boat_hull" }
+          );
+        } else {
+          enqueueFace3D([
+            boatToWorld(a.lx,  a.wlLy, 0.0),
+            boatToWorld(a.lx,  a.ly,   zRubA),
+            boatToWorld(b.lx,  0.0,    zRubB),
+            boatToWorld(b.lx,  0.0,    0.0)
+          ], pkg.hullColors.topside, null, 0.8, { insidePt, lit: true, tag: "boat", meshId: "boat_hull" });
+        }
+
+        enqueueFace3D([
+          boatToWorld(a.lx,  a.ly, zRubA),
+          boatToWorld(a.lx,  a.ly, a.zDeck),
+          boatToWorld(b.lx,  b.ly, b.zDeck),
+          boatToWorld(b.lx,  b.ly, zRubB)
+        ], "#0f172a", pkg.hullColors.accent, 1.1, { insidePt, lit: true, tag: "boat", meshId: "boat_hull" });
+
+        // Port & Starboard Planar-Triangulated Deck Slices (Foredeck vs Aft Cockpit Sole)
+        const sliceCol = a.u >= 0.10 ? foreDeckCol : cockpitDeckCol;
+        const deckOpts = { insidePt, lit: true, cullBackface: camMode !== "helm_aft", tag: "boat", meshId: "boat_deck" };
+        if (b.ly > 0.01) {
+          enqueueTriangulatedQuad3D(
+            boatToWorld(a.lx,  0.0,  a.zDeck),
+            boatToWorld(a.lx, -a.ly, a.zDeck),
+            boatToWorld(b.lx, -b.ly, b.zDeck),
+            boatToWorld(b.lx,  0.0,  b.zDeck),
+            sliceCol, deckOpts
+          );
+          enqueueTriangulatedQuad3D(
+            boatToWorld(a.lx, 0.0,  a.zDeck),
+            boatToWorld(b.lx, 0.0,  b.zDeck),
+            boatToWorld(b.lx, b.ly, b.zDeck),
+            boatToWorld(a.lx, a.ly, a.zDeck),
+            sliceCol, deckOpts
+          );
+        } else {
+          enqueueFace3D([
+            boatToWorld(a.lx,  0.0,  a.zDeck),
+            boatToWorld(a.lx, -a.ly, a.zDeck),
+            boatToWorld(b.lx,  0.0,  b.zDeck)
+          ], sliceCol, null, 0.8, deckOpts);
+          enqueueFace3D([
+            boatToWorld(a.lx, 0.0,  a.zDeck),
+            boatToWorld(b.lx, 0.0,  b.zDeck),
+            boatToWorld(a.lx, a.ly, a.zDeck)
+          ], sliceCol, null, 0.8, deckOpts);
+        }
+      }
+
+      // 2. Watertight Transom Stern Wall (split Port/Starboard at lx = -hL, down to z = 0.0)
+      const st0 = stations[0];
+      const transomIn = boatToWorld(-hL + 0.8, 0, 0.5 * st0.zDeck);
+      enqueueFace3D([
+        boatToWorld(-hL, -st0.wlLy, 0.0),
+        boatToWorld(-hL,  0.0,      0.0),
+        boatToWorld(-hL,  0.0,      st0.zDeck),
+        boatToWorld(-hL, -st0.ly,   st0.zDeck)
+      ], pkg.hullColors.topside, pkg.hullColors.accent, 1.2, { insidePt: transomIn, lit: true, tag: "boat", meshId: "boat_hull" });
+      enqueueFace3D([
+        boatToWorld(-hL,  0.0,      0.0),
+        boatToWorld(-hL,  st0.wlLy, 0.0),
+        boatToWorld(-hL,  st0.ly,   st0.zDeck),
+        boatToWorld(-hL,  0.0,      st0.zDeck)
+      ], pkg.hullColors.topside, pkg.hullColors.accent, 1.2, { insidePt: transomIn, lit: true, tag: "boat", meshId: "boat_hull" });
+
+      // Port (Red) & Starboard (Green) Bow Navigation Running Lights
+      const navPort = boatToWorld(hL * 0.78, -hB * 0.38, zFreeBow + 0.04);
+      const navStbd = boatToWorld(hL * 0.78,  hB * 0.38, zFreeBow + 0.04);
+      enqueueDiscSprite3D(navPort.x, navPort.y, navPort.z, 0.09, "#ef4444", "#fecdd3", 1.0, -0.05, "boat", "boat_nav_p");
+      enqueueDiscSprite3D(navStbd.x, navStbd.y, navStbd.z, 0.09, "#10b981", "#a7f3d0", 1.0, -0.05, "boat", "boat_nav_s");
+
+      // 3. Superstructure / Windshield / Hardtop / Enclosed Salon per Boat Package
+      if (pkg.id === "sterndrive-25-2023") {
+        // 25' Open-Bow Runabout: 3-Sided Walkthrough Curved Glass Windshield
+        const zB = zFreeStern + 0.14, zT = zFreeBow + 0.54;
+        const bP = boatToWorld(-0.45, -hB * 0.78, zB), bFP = boatToWorld(0.62, -hB * 0.70, zFreeBow * 0.94);
+        const bFS = boatToWorld(0.62,  hB * 0.70, zFreeBow * 0.94), bS = boatToWorld(-0.45,  hB * 0.78, zB);
+        const tP = boatToWorld(-0.15, -hB * 0.68, zT), tFP = boatToWorld(0.42, -hB * 0.60, zT);
+        const tFS = boatToWorld(0.42,  hB * 0.60, zT), tS = boatToWorld(-0.15,  hB * 0.68, zT);
+        enqueueFace3D([bP, bFP, tFP, tP], "rgba(56, 189, 248, 0.32)", "#94a3b8", 1.3, { cullBackface: false, tag: "boat_glass", meshId: "boat_ws_p" });
+        enqueueFace3D([bFP, bFS, tFS, tFP], "rgba(56, 189, 248, 0.36)", "#38bdf8", 1.5, { cullBackface: false, tag: "boat_glass", meshId: "boat_ws_f" });
+        enqueueFace3D([bFS, bS, tS, tFS], "rgba(56, 189, 248, 0.32)", "#94a3b8", 1.3, { cullBackface: false, tag: "boat_glass", meshId: "boat_ws_s" });
+      } else if (pkg.id === "pursuit-s358-2023") {
+        // 35' Pursuit S 358: Center Console + 3-Sided Glass Windshield + Subdivided Opaque Fiberglass Hardtop (3x2 quads)
+        enqueueBoatLocalBox3D(-0.25, 0, zFreeStern + 0.02, 1.88, 0, 0.95, 1.05, hB * 0.46, "#1e293b", "#0f172a", "#475569", "boat", "boat_console");
+
+        // Windshield from console up toward hardtop
+        const w0 = boatToWorld(-0.85, -hB * 0.48, 1.85), w1 = boatToWorld(0.85, -hB * 0.44, 1.85);
+        const w2 = boatToWorld(0.85,   hB * 0.44, 1.85), w3 = boatToWorld(-0.85,  hB * 0.48, 1.85);
+        const wt0 = boatToWorld(-0.75, -hB * 0.48, 2.58), wt1 = boatToWorld(0.65, -hB * 0.44, 2.58);
+        const wt2 = boatToWorld(0.65,   hB * 0.44, 2.58), wt3 = boatToWorld(-0.75,  hB * 0.48, 2.58);
+        if (camMode !== "helm_aft") {
+          enqueueFace3D([w0, w1, wt1, wt0], "rgba(56, 189, 248, 0.28)", "#64748b", 1.1, { cullBackface: false, tag: "boat_glass", meshId: "boat_ws_p" });
+          enqueueFace3D([w1, w2, wt2, wt1], "rgba(56, 189, 248, 0.32)", "#38bdf8", 1.3, { cullBackface: false, tag: "boat_glass", meshId: "boat_ws_f" });
+          enqueueFace3D([w2, w3, wt3, wt2], "rgba(56, 189, 248, 0.28)", "#64748b", 1.1, { cullBackface: false, tag: "boat_glass", meshId: "boat_ws_s" });
+        }
+
+        // Integrated console-mounted hardtop mullions (suppressed in 1st-person Standing Helm so aft sightlines are unobstructed)
+        const htZ = 2.65;
+        if (camMode !== "helm_aft") {
+          enqueueLine3D(boatToWorld(-0.82, -hB * 0.48, 1.85), boatToWorld(-0.75, -hB * 0.48, htZ), "#cbd5e1", 2.6, [], 0, "boat", "boat_leg_ap");
+          enqueueLine3D(boatToWorld( 0.82, -hB * 0.44, 1.85), boatToWorld( 0.65, -hB * 0.44, htZ), "#cbd5e1", 2.6, [], 0, "boat", "boat_leg_fp");
+          enqueueLine3D(boatToWorld( 0.82,  hB * 0.44, 1.85), boatToWorld( 0.65,  hB * 0.44, htZ), "#cbd5e1", 2.6, [], 0, "boat", "boat_leg_fs");
+          enqueueLine3D(boatToWorld(-0.82,  hB * 0.48, 1.85), boatToWorld(-0.75,  hB * 0.48, htZ), "#cbd5e1", 2.6, [], 0, "boat", "boat_leg_as");
+        }
+
+        // Subdivide Hardtop into 3 longitudinal × 2 lateral = 6 100% Opaque Fiberglass Quads (~1.06m each)
+        const htXs = [-1.95, -0.88, 0.18, 1.25];
+        for (let ix = 0; ix < 3; ix++) {
+          const x0 = htXs[ix], x1 = htXs[ix + 1];
+          const w0y = hB * (0.72 - 0.04 * (ix / 3));
+          const w1y = hB * (0.72 - 0.04 * ((ix + 1) / 3));
+          enqueueFace3D([
+            boatToWorld(x0,  0,   htZ),
+            boatToWorld(x0, -w0y, htZ),
+            boatToWorld(x1, -w1y, htZ),
+            boatToWorld(x1,  0,   htZ)
+          ], "#f1f5f9", "#38bdf8", 1.1, { cullBackface: false, lit: true, tag: "boat", meshId: "boat_hardtop" });
+          enqueueFace3D([
+            boatToWorld(x0, 0,   htZ),
+            boatToWorld(x1, 0,   htZ),
+            boatToWorld(x1, w1y, htZ),
+            boatToWorld(x0, w0y, htZ)
+          ], "#f1f5f9", "#38bdf8", 1.1, { cullBackface: false, lit: true, tag: "boat", meshId: "boat_hardtop" });
+        }
+      } else {
+        // 52' Twin-Inboard Express Cruiser: Subdivided Watertight Deckhouse Salon (3 longitudinal bays)
+        // In 3rd-person view, dark yacht privacy glass & opaque fiberglass completely occlude pilings behind the cabin;
+        // in 1st-person Standing Helm (`helm_aft`), cabin interior walls are suppressed for unobstructed 360° sightlines!
+        if (camMode !== "helm_aft") {
+          const roofZ = 3.35;
+          const salXs = [-3.6, -1.6, 0.4, 2.4];
+          const rXs   = [-3.1, -1.55, 0.0, 1.5];
+          for (let ix = 0; ix < 3; ix++) {
+            const bx0 = salXs[ix], bx1 = salXs[ix + 1];
+            const tx0 = rXs[ix],   tx1 = rXs[ix + 1];
+            const by0 = hB * (0.78 - 0.06 * (ix / 3));
+            const by1 = hB * (0.78 - 0.06 * ((ix + 1) / 3));
+            const ty0 = hB * (0.68 - 0.06 * (ix / 3));
+            const ty1 = hB * (0.68 - 0.06 * ((ix + 1) / 3));
+            const bz0 = zFreeStern + (zFreeBow * 0.92 - zFreeStern) * (ix / 3);
+            const bz1 = zFreeStern + (zFreeBow * 0.92 - zFreeStern) * ((ix + 1) / 3);
+            const insidePt = boatToWorld(0.5 * (bx0 + bx1), 0, 2.35);
+
+            // Port & Starboard Planar-Triangulated Salon Walls (100% opaque dark marine glass)
+            enqueueTriangulatedQuad3D(
+              boatToWorld(bx0, -by0, bz0),
+              boatToWorld(bx1, -by1, bz1),
+              boatToWorld(tx1, -ty1, roofZ),
+              boatToWorld(tx0, -ty0, roofZ),
+              "#1e293b", { insidePt, lit: true, tag: "boat", meshId: "boat_salon" }
+            );
+            enqueueTriangulatedQuad3D(
+              boatToWorld(bx0,  by0, bz0),
+              boatToWorld(tx0,  ty0, roofZ),
+              boatToWorld(tx1,  ty1, roofZ),
+              boatToWorld(bx1,  by1, bz1),
+              "#1e293b", { insidePt, lit: true, tag: "boat", meshId: "boat_salon" }
+            );
+
+            // Forward Windshield & Aft Bulkhead
+            if (ix === 2) {
+              enqueueFace3D([
+                boatToWorld(bx1, -by1, bz1),
+                boatToWorld(bx1,  by1, bz1),
+                boatToWorld(tx1,  ty1, roofZ),
+                boatToWorld(tx1, -ty1, roofZ)
+              ], "#0f172a", "#cbd5e1", 1.3, { insidePt, lit: true, tag: "boat", meshId: "boat_salon" });
+            }
+            if (ix === 0) {
+              enqueueFace3D([
+                boatToWorld(bx0,  by0, bz0),
+                boatToWorld(bx0, -by0, bz0),
+                boatToWorld(tx0, -ty0, roofZ),
+                boatToWorld(tx0,  ty0, roofZ)
+              ], "#0f172a", "#64748b", 1.1, { insidePt, lit: true, tag: "boat", meshId: "boat_salon" });
+            }
+
+            // Port & Starboard Coupe Roof Quads (100% opaque)
+            enqueueFace3D([
+              boatToWorld(tx0,  0,   roofZ),
+              boatToWorld(tx0, -ty0, roofZ),
+              boatToWorld(tx1, -ty1, roofZ),
+              boatToWorld(tx1,  0,   roofZ)
+            ], "#f4f4f5", "#f59e0b", 1.1, { insidePt, lit: true, tag: "boat", meshId: "boat_salon" });
+            enqueueFace3D([
+              boatToWorld(tx0, 0,   roofZ),
+              boatToWorld(tx1, 0,   roofZ),
+              boatToWorld(tx1, ty1, roofZ),
+              boatToWorld(tx0, ty0, roofZ)
+            ], "#f4f4f5", "#f59e0b", 1.1, { insidePt, lit: true, tag: "boat", meshId: "boat_salon" });
+          }
+        }
+      }
+
+      // 4. Volumetric 3D Propulsion / Swim Platform at Transom (matched to `aftExt` in `getHullPolygon2D`!)
+      const steerRad = (simState.wheel_actual_deg * Math.PI) / 180;
+      if (pkg.propulsion.type === "single_sterndrive_duoprop") {
+        // Integrated swim platform + steerable sterndrive outdrive matching aftExt = 0.25m
+        enqueueBoatLocalBox3D(-hL - 0.12, 0, 0.28, 0.45, 0, 0.13, 0.13, hB * 0.68, "#e2e8f0", "#334155", "#64748b", "boat", "boat_swim");
+        enqueueBoatLocalBox3D(-hL - 0.08, 0, 0.04, 0.34, -steerRad, 0.22, 0.08, 0.18, "#1e293b", "#0f172a", "#38bdf8", "boat", "boat_prop_c");
+      } else if (pkg.propulsion.type === "twin_steerable_outboard") {
+        // Twin Yamaha F425 XTO 3D Cowlings swiveling ±30° matching aftExt = 0.65m
+        enqueueBoatLocalBox3D(-hL - 0.22, -pkg.propulsion.lateral_y_m, 0.20, 1.26, -steerRad, 0.43, 0.22, 0.26, "#475569", "#1e293b", "#f43f5e", "boat", "boat_prop_p");
+        enqueueBoatLocalBox3D(-hL - 0.22,  pkg.propulsion.lateral_y_m, 0.20, 1.26, -steerRad, 0.43, 0.22, 0.26, "#475569", "#1e293b", "#10b981", "boat", "boat_prop_s");
+      } else {
+        // 52' Cruiser: Teak Hydraulic Swim Platform matching aftExt = 0.25m + Underwater Prop-Wash Rudders
+        enqueueBoatLocalBox3D(-hL - 0.12, 0, 0.30, 0.48, 0, 0.13, 0.13, hB * 0.76, "#d6d3d1", "#27272a", "#f59e0b", "boat", "boat_swim");
+        enqueueBoatLocalBox3D(pkg.propulsion.rudder_x_m, -pkg.propulsion.lateral_y_m, 0.02, 0.26, -steerRad, 0.55, 0.20, 0.08, "#f59e0b", "#b45309", "#fef08a", "boat", "boat_prop_p");
+        enqueueBoatLocalBox3D(pkg.propulsion.rudder_x_m,  pkg.propulsion.lateral_y_m, 0.02, 0.26, -steerRad, 0.55, 0.20, 0.08, "#f59e0b", "#b45309", "#fef08a", "boat", "boat_prop_s");
+      }
+    }
+
+    // Draw Water-Surface Coaching Markings (z <= 0.08m, rendered BEFORE 3D solids so docks/hulls/pilings occlude water paint!)
+    function drawWaterSurfaceCoaching3D(pkg, hudLabelsOut) {
       const halfSlipM = (pkg.slip_width_ft * 0.3048) / 2;
       const halfPocketM = pkg.loa_m * 0.5 + 2.3;
       const isSingleIO = pkg.controls.single_throttle;
       const isFixedInboard = pkg.propulsion.type === "twin_fixed_shaft_inboard_rudder";
       const isVectoredTwin = pkg.propulsion.type === "twin_steerable_outboard";
 
+      // 1. Fairway-to-Berth Approach Corridor & Target Berth Box on the Water
       if (activeDockOrient === "stern_in") {
-        // Fairway Eastbound Cruise Line -> Fairway 90° Pivot Circle -> Stern-In Slip Box
         const fwyY = isFixedInboard ? 24.8 : (isVectoredTwin ? 24.6 : 24.0);
-        drawLine3D({ x: -21, y: fwyY, z: 0.05 }, { x: -1.5, y: fwyY, z: 0.05 }, "rgba(56, 189, 248, 0.55)", 2.5, [8, 6]);
-        drawLine3D({ x: 0, y: fwyY, z: 0.05 }, { x: 0, y: 1.5, z: 0.05 }, "rgba(16, 185, 129, 0.65)", 2.5, [6, 5]);
-
-        // Target Berth Box inside South Slip
+        drawLine3D({ x: -21, y: fwyY, z: 0.03 }, { x: -1.5, y: fwyY, z: 0.03 }, "rgba(56, 189, 248, 0.52)", 2.4, [8, 6]);
+        drawLine3D({ x: 0, y: fwyY, z: 0.03 }, { x: 0, y: 1.5, z: 0.03 }, "rgba(16, 185, 129, 0.62)", 2.4, [6, 5]);
         drawPoly3D([
-          { x: -halfSlipM + 0.3, y: 1.2, z: 0.04 },
-          { x:  halfSlipM - 0.3, y: 1.2, z: 0.04 },
-          { x:  halfSlipM - 0.3, y: SLIP_LENGTH_M - 0.5, z: 0.04 },
-          { x: -halfSlipM + 0.3, y: SLIP_LENGTH_M - 0.5, z: 0.04 }
-        ], "rgba(16, 185, 129, 0.10)", "rgba(16, 185, 129, 0.65)", 1.8);
-
-        const pivLbl = project3D(-1.0, fwyY + 1.2, 0.3, W, H);
-        if (pivLbl) {
-          ctx.font = "bold 10px 'JetBrains Mono', monospace";
-          ctx.fillStyle = "#38bdf8";
-          ctx.textAlign = "center";
-          ctx.fillText("↺ FAIRWAY 90° PIVOT & CORRIDOR CENTERING GATE (STOP & BACK STERN-IN)", pivLbl.x, pivLbl.y);
-        }
+          { x: -halfSlipM + 0.3, y: 1.2, z: 0.025 },
+          { x:  halfSlipM - 0.3, y: 1.2, z: 0.025 },
+          { x:  halfSlipM - 0.3, y: SLIP_LENGTH_M - 0.5, z: 0.025 },
+          { x: -halfSlipM + 0.3, y: SLIP_LENGTH_M - 0.5, z: 0.025 }
+        ], "rgba(16, 185, 129, 0.09)", "rgba(16, 185, 129, 0.60)", 1.6);
+        hudLabelsOut.push({ wx: -1.0, wy: fwyY + 1.2, wz: 0.3, text: "↺ FAIRWAY 90° PIVOT & CORRIDOR CENTERING GATE (STOP & BACK STERN-IN)", color: "#38bdf8", font: "bold 10px 'JetBrains Mono', monospace" });
       } else if (activeDockOrient === "bow_in") {
-        // Fairway Eastbound Cruise Line -> 90° Starboard Turn Arc -> Bow-In Slip Box
         const fwyY = isFixedInboard ? 27.6 : (isVectoredTwin ? 24.6 : 24.0);
-        drawLine3D({ x: -22, y: fwyY, z: 0.05 }, { x: -5.5, y: fwyY, z: 0.05 }, "rgba(56, 189, 248, 0.55)", 2.5, [8, 6]);
-        drawLine3D({ x: -5.5, y: fwyY, z: 0.05 }, { x: 0, y: SLIP_LENGTH_M + 1.5, z: 0.05 }, "rgba(56, 189, 248, 0.55)", 2.5, [6, 5]);
-        drawLine3D({ x: 0, y: SLIP_LENGTH_M + 1.5, z: 0.05 }, { x: 0, y: 1.5, z: 0.05 }, "rgba(16, 185, 129, 0.65)", 2.5, [6, 5]);
-
+        drawLine3D({ x: -22, y: fwyY, z: 0.03 }, { x: -5.5, y: fwyY, z: 0.03 }, "rgba(56, 189, 248, 0.52)", 2.4, [8, 6]);
+        drawLine3D({ x: -5.5, y: fwyY, z: 0.03 }, { x: 0, y: SLIP_LENGTH_M + 1.5, z: 0.03 }, "rgba(56, 189, 248, 0.52)", 2.4, [6, 5]);
+        drawLine3D({ x: 0, y: SLIP_LENGTH_M + 1.5, z: 0.03 }, { x: 0, y: 1.5, z: 0.03 }, "rgba(16, 185, 129, 0.62)", 2.4, [6, 5]);
         drawPoly3D([
-          { x: -halfSlipM + 0.3, y: 1.2, z: 0.04 },
-          { x:  halfSlipM - 0.3, y: 1.2, z: 0.04 },
-          { x:  halfSlipM - 0.3, y: SLIP_LENGTH_M - 0.5, z: 0.04 },
-          { x: -halfSlipM + 0.3, y: SLIP_LENGTH_M - 0.5, z: 0.04 }
-        ], "rgba(16, 185, 129, 0.10)", "rgba(16, 185, 129, 0.65)", 1.8);
-
-        const turnLbl = project3D(-4.5, fwyY + 1.0, 0.3, W, H);
-        if (turnLbl) {
-          ctx.font = "bold 10px 'JetBrains Mono', monospace";
-          ctx.fillStyle = "#38bdf8";
-          ctx.textAlign = "center";
-          ctx.fillText("↻ 90° BOW-IN TURN & CORRIDOR CENTERING GATE (CLEAR WEATHER PILING)", turnLbl.x, turnLbl.y);
-        }
-      } else if (activeDockOrient === "port_to" || activeDockOrient === "stbd_to") {
-        // Fairway Approach Line into North Side-Tie Fuel Dock Pocket
+          { x: -halfSlipM + 0.3, y: 1.2, z: 0.025 },
+          { x:  halfSlipM - 0.3, y: 1.2, z: 0.025 },
+          { x:  halfSlipM - 0.3, y: SLIP_LENGTH_M - 0.5, z: 0.025 },
+          { x: -halfSlipM + 0.3, y: SLIP_LENGTH_M - 0.5, z: 0.025 }
+        ], "rgba(16, 185, 129, 0.09)", "rgba(16, 185, 129, 0.60)", 1.6);
+        hudLabelsOut.push({ wx: -4.5, wy: fwyY + 1.0, wz: 0.3, text: "↻ 90° BOW-IN TURN & CORRIDOR CENTERING GATE (CLEAR WEATHER PILING)", color: "#38bdf8", font: "bold 10px 'JetBrains Mono', monospace" });
+      } else {
         const isPort = activeDockOrient === "port_to";
         const fwyY = isSingleIO ? 34.0 : 32.5;
         const dockY = NORTH_PIER_Y_M - pkg.beam_m * 0.5 - 0.80;
         const startX = isPort ? -20.0 : 20.0;
         const midX = isPort ? -8.5 : 8.5;
-
-        drawLine3D({ x: startX, y: fwyY, z: 0.05 }, { x: midX, y: fwyY + 1.5, z: 0.05 }, "rgba(56, 189, 248, 0.55)", 2.5, [8, 6]);
-        drawLine3D({ x: midX, y: fwyY + 1.5, z: 0.05 }, { x: 0, y: dockY, z: 0.05 }, "rgba(16, 185, 129, 0.70)", 2.5, [6, 5]);
-
-        // Highlight North Side-Tie Fuel Pocket Box
+        drawLine3D({ x: startX, y: fwyY, z: 0.03 }, { x: midX, y: fwyY + 1.5, z: 0.03 }, "rgba(56, 189, 248, 0.52)", 2.4, [8, 6]);
+        drawLine3D({ x: midX, y: fwyY + 1.5, z: 0.03 }, { x: 0, y: dockY, z: 0.03 }, "rgba(16, 185, 129, 0.68)", 2.4, [6, 5]);
         drawPoly3D([
-          { x: -halfPocketM + 0.6, y: NORTH_PIER_Y_M - pkg.beam_m - 1.1, z: 0.04 },
-          { x:  halfPocketM - 0.6, y: NORTH_PIER_Y_M - pkg.beam_m - 1.1, z: 0.04 },
-          { x:  halfPocketM - 0.6, y: NORTH_PIER_Y_M - 0.25,             z: 0.04 },
-          { x: -halfPocketM + 0.6, y: NORTH_PIER_Y_M - 0.25,             z: 0.04 }
-        ], "rgba(16, 185, 129, 0.12)", "rgba(16, 185, 129, 0.75)", 1.8);
+          { x: -halfPocketM + 0.6, y: NORTH_PIER_Y_M - pkg.beam_m - 1.1, z: 0.025 },
+          { x:  halfPocketM - 0.6, y: NORTH_PIER_Y_M - pkg.beam_m - 1.1, z: 0.025 },
+          { x:  halfPocketM - 0.6, y: NORTH_PIER_Y_M - 0.25,             z: 0.025 },
+          { x: -halfPocketM + 0.6, y: NORTH_PIER_Y_M - 0.25,             z: 0.025 }
+        ], "rgba(16, 185, 129, 0.10)", "rgba(16, 185, 129, 0.70)", 1.6);
+        hudLabelsOut.push({
+          wx: 0, wy: NORTH_PIER_Y_M - pkg.beam_m - 1.6, wz: 0.3,
+          text: isPort ? "◀ TARGET FUEL POCKET: PORT-SIDE-TO (BLIND SIDE ALONGSIDE)" : "▶ TARGET FUEL POCKET: STARBOARD-SIDE-TO (HELM SIDE ALONGSIDE)",
+          color: "#34d399", font: "bold 10px 'JetBrains Mono', monospace"
+        });
+      }
 
-        const pocketLbl = project3D(0, NORTH_PIER_Y_M - pkg.beam_m - 1.6, 0.3, W, H);
-        if (pocketLbl) {
-          ctx.font = "bold 10px 'JetBrains Mono', monospace";
-          ctx.fillStyle = "#34d399";
-          ctx.textAlign = "center";
-          ctx.fillText(
-            isPort
-              ? "◀ TARGET FUEL POCKET: PORT-SIDE-TO (BLIND SIDE ALONGSIDE)"
-              : "▶ TARGET FUEL POCKET: STARBOARD-SIDE-TO (HELM SIDE ALONGSIDE)",
-            pocketLbl.x,
-            pocketLbl.y
+      // 2. Ghost Track History Ribbon on Water Surface
+      if (overlays.ghostTrack && ghostTrack.length > 1) {
+        for (let i = 0; i < ghostTrack.length - 1; i++) {
+          drawLine3D(
+            { x: ghostTrack[i].x, y: ghostTrack[i].y, z: 0.035 },
+            { x: ghostTrack[i + 1].x, y: ghostTrack[i + 1].y, z: 0.035 },
+            "rgba(192, 132, 252, 0.62)",
+            2.4,
+            [5, 4]
           );
         }
       }
-    }
 
-    // Draw Animated Prop-Wash Aeration Bubble Plumes & Bow Thruster Jet Plume
-    function drawPropWashAndThrusterPlumes3D(pkg) {
-      const W = canvas.width, H = canvas.height;
-      const t = simState.time_s;
-
-      function renderPlume(localX, localY, dirAngleRad, thrustNorm, isAstern) {
-        if (Math.abs(thrustNorm) < 0.04) return;
-        const count = 14;
-        const maxLen = (2.4 + Math.abs(thrustNorm) * 4.5) * (isAstern ? 0.78 : 1.0);
-        for (let i = 0; i < count; i++) {
-          const phase = ((t * 2.2 + i / count) % 1.0);
-          const dist = phase * maxLen;
-          const spread = (Math.sin(i * 7.3 + t * 5) * 0.28) * phase;
-          const px = localX + (isAstern ? 1 : -1) * Math.cos(dirAngleRad) * dist - Math.sin(dirAngleRad) * spread;
-          const py = localY + (isAstern ? -1 : 1) * Math.sin(dirAngleRad) * dist + Math.cos(dirAngleRad) * spread;
-          const worldPt = boatToWorld(px, py, 0.04);
-          const scr = project3D(worldPt.x, worldPt.y, worldPt.z, W, H);
-          if (!scr) continue;
-          const rad = Math.max(2, (0.18 + phase * 0.38) * scr.scale);
-          ctx.fillStyle = isAstern
-            ? `rgba(125, 211, 252, ${(1 - phase) * 0.65})`
-            : `rgba(224, 242, 254, ${(1 - phase) * 0.62})`;
-          ctx.beginPath();
-          ctx.arc(scr.x, scr.y, rad, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      const steerRad = pkg.propulsion.steerable_props ? (simState.wheel_actual_deg * Math.PI) / 180 : 0;
-      if (pkg.propulsion.count === 1) {
-        renderPlume(pkg.propulsion.longitudinal_x_m, 0, steerRad, simState.port_spool, simState.port_spool < 0);
-      } else {
-        renderPlume(pkg.propulsion.longitudinal_x_m, -pkg.propulsion.lateral_y_m, steerRad, simState.port_spool, simState.port_spool < 0);
-        renderPlume(pkg.propulsion.longitudinal_x_m, pkg.propulsion.lateral_y_m, steerRad, simState.stbd_spool, simState.stbd_spool < 0);
-      }
-
-      // Bow Thruster Lateral Jet Plume
-      if (pkg.thruster.installed && Math.abs(simState.thruster_spool) > 0.05) {
-        const jetSign = simState.thruster_spool > 0 ? -1 : 1; // Pushing bow to Starboard (+1) shoots water jet out Port (-Y)
-        for (let i = 0; i < 12; i++) {
-          const phase = ((t * 3.0 + i / 12) % 1.0);
-          const dist = 0.6 + phase * 3.2;
-          const worldPt = boatToWorld(pkg.thruster.x_m + Math.sin(i * 4 + t) * 0.2, jetSign * dist, 0.05);
-          const scr = project3D(worldPt.x, worldPt.y, worldPt.z, W, H);
-          if (!scr) continue;
-          const rad = Math.max(2, (0.16 + phase * 0.32) * scr.scale);
-          ctx.fillStyle = `rgba(52, 211, 153, ${(1 - phase) * 0.72})`;
-          ctx.beginPath();
-          ctx.arc(scr.x, scr.y, rad, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-    }
-
-    // Draw the Active 3D Boat Hull, Deck, Hardtop/Windshield, and Swiveling Outboards/Outdrive/Rudders
-    function drawActiveBoat3D(pkg) {
-      const hL = pkg.loa_m * 0.5;
-      const hB = pkg.beam_m * 0.5;
-      const zFreeBow = pkg.id === "cruiser-52-2023" ? 1.85 : (pkg.id === "pursuit-s358-2023" ? 1.42 : 1.02);
-      const zFreeStern = pkg.id === "cruiser-52-2023" ? 1.32 : (pkg.id === "pursuit-s358-2023" ? 0.94 : 0.78);
-
-      // 7-Point Hull Contour (Transom Port -> Mid Port -> Bow Flare Port -> Stem -> Bow Flare Stbd -> Mid Stbd -> Transom Stbd)
-      const localContour = [
-        { x: -hL,        y: -hB * 0.88, z: zFreeStern },
-        { x: -hL * 0.15, y: -hB,        z: (zFreeStern + zFreeBow) * 0.5 },
-        { x:  hL * 0.55, y: -hB * 0.74, z: zFreeBow * 0.94 },
-        { x:  hL,        y:  0.0,       z: zFreeBow },
-        { x:  hL * 0.55, y:  hB * 0.74, z: zFreeBow * 0.94 },
-        { x: -hL * 0.15, y:  hB,        z: (zFreeStern + zFreeBow) * 0.5 },
-        { x: -hL,        y:  hB * 0.88, z: zFreeStern }
-      ];
-
-      const deckWorld = localContour.map(p => boatToWorld(p.x, p.y, p.z));
-      const wlWorld = localContour.map(p => boatToWorld(p.x * 0.97, p.y * 0.92, 0.02));
-
-      // Draw Hull Side Panels
-      for (let i = 0; i < localContour.length; i++) {
-        const next = (i + 1) % localContour.length;
-        const sideFill = i < 3 ? pkg.hullColors.topside : "#17253b";
-        drawPoly3D([wlWorld[i], wlWorld[next], deckWorld[next], deckWorld[i]], sideFill, pkg.hullColors.accent, 1.5);
-      }
-
-      // Draw Main Deck Surface
-      drawPoly3D(deckWorld, pkg.hullColors.deck, pkg.hullColors.accent, 1.8);
-
-      // Draw Windshield & Hardtop / Superstructure according to Boat Package
-      if (pkg.id === "sterndrive-25-2023") {
-        // 25' Open-Bow Runabout: Walkthrough Windshield only (no hardtop)
-        const wsBase = [
-          boatToWorld(-0.4, -hB * 0.78, zFreeStern + 0.1),
-          boatToWorld(0.65, -hB * 0.72, zFreeBow * 0.9),
-          boatToWorld(0.65,  hB * 0.72, zFreeBow * 0.9),
-          boatToWorld(-0.4,  hB * 0.78, zFreeStern + 0.1)
-        ];
-        const wsTop = [
-          boatToWorld(-0.1, -hB * 0.68, zFreeBow + 0.55),
-          boatToWorld(0.45, -hB * 0.62, zFreeBow + 0.55),
-          boatToWorld(0.45,  hB * 0.62, zFreeBow + 0.55),
-          boatToWorld(-0.1,  hB * 0.68, zFreeBow + 0.55)
-        ];
-        drawPoly3D([wsBase[1], wsBase[2], wsTop[2], wsTop[1]], "rgba(56, 189, 248, 0.38)", "#38bdf8", 1.5);
-      } else if (pkg.id === "pursuit-s358-2023") {
-        // 35' Pursuit S 358: Fiberglass Hardtop on 4 Support Legs + 3-Sided Glass Windshield
-        const htZ = 2.65;
-        const htPts = [
-          boatToWorld(-1.95, -hB * 0.72, htZ),
-          boatToWorld( 1.25, -hB * 0.68, htZ),
-          boatToWorld( 1.25,  hB * 0.68, htZ),
-          boatToWorld(-1.95,  hB * 0.72, htZ)
-        ];
-        // Support legs
-        drawLine3D(boatToWorld(-1.8, -hB * 0.65, zFreeStern), htPts[0], "#94a3b8", 2.5);
-        drawLine3D(boatToWorld( 1.0, -hB * 0.62, zFreeStern + 0.2), htPts[1], "#94a3b8", 2.5);
-        drawLine3D(boatToWorld( 1.0,  hB * 0.62, zFreeStern + 0.2), htPts[2], "#94a3b8", 2.5);
-        drawLine3D(boatToWorld(-1.8,  hB * 0.65, zFreeStern), htPts[3], "#94a3b8", 2.5);
-        drawPoly3D(htPts, "rgba(241, 245, 249, 0.88)", "#38bdf8", 1.6);
-      } else {
-        // 52' Twin-Inboard Express Cruiser: Long Enclosed Express Deckhouse Salon + Coupe Roof
-        const roofZ = 3.35;
-        const salonBase = [
-          boatToWorld(-3.6, -hB * 0.78, zFreeStern),
-          boatToWorld( 2.4, -hB * 0.72, zFreeBow * 0.9),
-          boatToWorld( 2.4,  hB * 0.72, zFreeBow * 0.9),
-          boatToWorld(-3.6,  hB * 0.78, zFreeStern)
-        ];
-        const salonRoof = [
-          boatToWorld(-3.1, -hB * 0.68, roofZ),
-          boatToWorld( 1.5, -hB * 0.62, roofZ),
-          boatToWorld( 1.5,  hB * 0.62, roofZ),
-          boatToWorld(-3.1,  hB * 0.68, roofZ)
-        ];
-        drawPoly3D([salonBase[0], salonBase[1], salonRoof[1], salonRoof[0]], "rgba(30, 41, 59, 0.85)", "#f59e0b", 1.2);
-        drawPoly3D([salonBase[2], salonBase[3], salonRoof[3], salonRoof[2]], "rgba(30, 41, 59, 0.85)", "#f59e0b", 1.2);
-        drawPoly3D([salonBase[1], salonBase[2], salonRoof[2], salonRoof[1]], "rgba(56, 189, 248, 0.35)", "#cbd5e1", 1.2);
-        drawPoly3D(salonRoof, "rgba(244, 244, 245, 0.92)", "#f59e0b", 1.6);
-      }
-
-      // Draw Swiveling Outboards / Outdrive / Fixed Shafts + Rudders at Transom
-      const steerRad = (simState.wheel_actual_deg * Math.PI) / 180;
-
-      function drawMotorOrRudderBox(cx, cy, cz, angleRad, lenM, widM, colorFill, colorStroke) {
-        const c = Math.cos(angleRad), s = Math.sin(angleRad);
-        const corners = [
-          { x: cx - lenM * c - widM * s, y: cy - lenM * s + widM * c, z: cz },
-          { x: cx + lenM * 0.3 * c - widM * s, y: cy + lenM * 0.3 * s + widM * c, z: cz },
-          { x: cx + lenM * 0.3 * c + widM * s, y: cy + lenM * 0.3 * s - widM * c, z: cz },
-          { x: cx - lenM * c + widM * s, y: cy - lenM * s - widM * c, z: cz }
-        ].map(p => boatToWorld(p.x, p.y, p.z));
-        drawPoly3D(corners, colorFill, colorStroke, 1.5);
-      }
-
-      if (pkg.propulsion.type === "single_sterndrive_duoprop") {
-        drawMotorOrRudderBox(-hL - 0.15, 0, 0.35, -steerRad, 0.85, 0.26, "#1e293b", "#38bdf8");
-      } else if (pkg.propulsion.type === "twin_steerable_outboard") {
-        // Twin Yamaha F425 XTO Cowlings swiveling with the wheel
-        drawMotorOrRudderBox(-hL - 0.2, -pkg.propulsion.lateral_y_m, 0.85, -steerRad, 0.95, 0.28, "#334155", "#f43f5e");
-        drawMotorOrRudderBox(-hL - 0.2,  pkg.propulsion.lateral_y_m, 0.85, -steerRad, 0.95, 0.28, "#334155", "#10b981");
-      } else {
-        // 52' Twin Fixed-Shaft Inboard: Fixed Prop Struts + Swiveling Aft Rudder Blades
-        drawMotorOrRudderBox(pkg.propulsion.rudder_x_m, -pkg.propulsion.lateral_y_m, 0.15, -steerRad, 0.75, 0.12, "#f59e0b", "#fef08a");
-        drawMotorOrRudderBox(pkg.propulsion.rudder_x_m,  pkg.propulsion.lateral_y_m, 0.15, -steerRad, 0.75, 0.12, "#f59e0b", "#fef08a");
-      }
-    }
-
-    // Draw "Making Invisible Forces Visible" Coaching Overlays in 3D Perspective
-    function drawCoachingOverlays3D(pkg) {
-      const W = canvas.width, H = canvas.height;
-
-      // 0. Fairway-to-Berth Approach Corridor & Turn/Pivot Zone
-      drawFairwayApproachGuide3D(pkg);
-
-      // 1. Ghost Track History Ribbon
-      if (overlays.ghostTrack && ghostTrack.length > 1) {
-        ctx.save();
-        ctx.strokeStyle = "rgba(192, 132, 252, 0.65)";
-        ctx.lineWidth = 2.5;
-        ctx.setLineDash([5, 4]);
-        ctx.beginPath();
-        let started = false;
-        for (let i = 0; i < ghostTrack.length; i++) {
-          const p = project3D(ghostTrack[i].x, ghostTrack[i].y, 0.08, W, H);
-          if (!p) continue;
-          if (!started) { ctx.moveTo(p.x, p.y); started = true; }
-          else ctx.lineTo(p.x, p.y);
-        }
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // 2. Fairway-to-Slip Wind-Shadow Boundary Zone (CB-01)
+      // 3. Fairway-to-Slip Wind-Shadow Boundary Zone on Water Surface (CB-01)
       if (overlays.windShadow && (simState.wind_base_kts + simState.gust_active_kts) > 0.5) {
         const shadowY = SLIP_LENGTH_M + 1.2;
-        const leeZone = [
-          { x: -9.5, y: 0, z: 0.04 },
-          { x:  9.5, y: 0, z: 0.04 },
-          { x:  9.5, y: shadowY, z: 0.04 },
-          { x: -9.5, y: shadowY, z: 0.04 }
-        ];
-        drawPoly3D(leeZone, "rgba(14, 165, 233, 0.08)", "rgba(245, 158, 11, 0.55)", 1.5);
-        drawLine3D({ x: -12, y: shadowY, z: 0.08 }, { x: 12, y: shadowY, z: 0.08 }, "#f59e0b", 2.2, [8, 6]);
+        drawPoly3D([
+          { x: -9.5, y: 0.15,    z: 0.02 },
+          { x:  9.5, y: 0.15,    z: 0.02 },
+          { x:  9.5, y: shadowY, z: 0.02 },
+          { x: -9.5, y: shadowY, z: 0.02 }
+        ], "rgba(14, 165, 233, 0.07)", "rgba(245, 158, 11, 0.50)", 1.4);
+        drawLine3D({ x: -12, y: shadowY, z: 0.04 }, { x: 12, y: shadowY, z: 0.04 }, "#f59e0b", 2.0, [8, 6]);
+        hudLabelsOut.push({
+          wx: 5.8, wy: shadowY, wz: 0.35,
+          text: `▲ OPEN FAIRWAY WIND (${(simState.wind_base_kts + simState.gust_active_kts).toFixed(0)} kt) / ▼ 52' YACHT LEE SHADOW (${simState.stern_wind_kts.toFixed(0)} kt)`,
+          color: "#fbbf24", font: "bold 10.5px 'JetBrains Mono', monospace"
+        });
+      }
+    }
 
-        const lbl = project3D(5.8, shadowY, 0.3, W, H);
-        if (lbl) {
-          ctx.font = "bold 10.5px 'JetBrains Mono', monospace";
-          ctx.fillStyle = "#fbbf24";
-          ctx.textAlign = "center";
-          ctx.fillText(`▲ OPEN FAIRWAY WIND (${(simState.wind_base_kts + simState.gust_active_kts).toFixed(0)} kt) / ▼ 52' YACHT LEE SHADOW (${simState.stern_wind_kts.toFixed(0)} kt)`, lbl.x, lbl.y);
-        }
+    // Enqueue 3D Vessel Force Arrows & Close-Quarters Rub-Rail Clearance Sightlines into the Sorted 3D Scene Queue
+    function enqueueBoatVectorAndClearanceOverlays3D(pkg) {
+      const zDeckMid = pkg.id === "cruiser-52-2023" ? 1.58 : (pkg.id === "pursuit-s358-2023" ? 1.18 : 0.90);
 
-        // Split Bow vs Stern Wind Force Arrows attached to the Boat
-        const bowW = boatToWorld(pkg.loa_m * 0.28, 0, 0.7);
-        const sternW = boatToWorld(-pkg.loa_m * 0.28, 0, 0.7);
+      // 1. Split Bow vs Stern Wind Force Arrows
+      if (overlays.windShadow && (simState.wind_base_kts + simState.gust_active_kts) > 0.5) {
+        const bowW = boatToWorld(pkg.loa_m * 0.28, 0, zDeckMid + 0.15);
+        const sternW = boatToWorld(-pkg.loa_m * 0.28, 0, zDeckMid + 0.15);
         const bowLen = (simState.bow_wind_kts / 16) * 3.8;
         const sternLen = (simState.stern_wind_kts / 16) * 3.8;
-
-        drawLine3D({ x: bowW.x - bowLen, y: bowW.y, z: bowW.z }, bowW, "#f59e0b", 3.5);
-        drawLine3D({ x: sternW.x - sternLen, y: sternW.y, z: sternW.z }, sternW, "#38bdf8", 2.5);
+        enqueueLine3D({ x: bowW.x - bowLen, y: bowW.y, z: bowW.z }, bowW, "#f59e0b", 3.2, [], -0.08, "overlay", "ov_wind_bow");
+        enqueueLine3D({ x: sternW.x - sternLen, y: sternW.y, z: sternW.z }, sternW, "#38bdf8", 2.4, [], -0.08, "overlay", "ov_wind_stern");
       }
 
-      // 3. Apparent Pivot-Point Marker (Migrates Forward in Headway, Aft in Sternway)
-      if (overlays.pivot) {
-        const pivWorld = boatToWorld(simState.pivot_x_m, 0, zPivotHeight(pkg));
-        const scr = project3D(pivWorld.x, pivWorld.y, pivWorld.z, W, H);
-        if (scr) {
-          ctx.fillStyle = "#10b981";
-          ctx.strokeStyle = "#052e16";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(scr.x, scr.y, 7, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.font = "bold 10px 'JetBrains Mono', monospace";
-          ctx.fillStyle = "#6ee7b7";
-          ctx.textAlign = "left";
-          ctx.fillText(`PIVOT (${simState.pivot_x_m >= 0 ? "+" : ""}${simState.pivot_x_m.toFixed(2)}m)`, scr.x + 10, scr.y + 3);
-        }
-      }
-
-      // 4. Heading (HDG) vs Course Over Ground (Track / Crab Angle) Vectors
+      // 2. Heading vs Course-Over-Ground Vectors + Close-Quarters Rub-Rail-to-Piling/Pier Air-Gap Sightlines!
       if (overlays.vectors) {
-        const cgW = boatToWorld(0, 0, 0.4);
-        const hdgTip = boatToWorld(pkg.loa_m * 0.72, 0, 0.4);
-        drawLine3D(cgW, hdgTip, "#38bdf8", 2.5, [4, 4]);
+        const bowStem = boatToWorld(pkg.loa_m * 0.5, 0, zDeckMid * 0.85);
+        const hdgTip = boatToWorld(pkg.loa_m * 0.78, 0, zDeckMid * 0.85);
+        enqueueLine3D(bowStem, hdgTip, "#38bdf8", 2.4, [4, 4], -0.05, "overlay", "ov_hdg");
 
         const speedMps = Math.hypot(simState.u_mps, simState.v_mps);
         if (speedMps > 0.05) {
+          const cgW = boatToWorld(0, 0, zDeckMid + 0.12);
           const cosP = Math.cos(simState.psi_rad), sinP = Math.sin(simState.psi_rad);
           const vx = simState.u_mps * sinP + simState.v_mps * cosP;
           const vy = simState.u_mps * cosP - simState.v_mps * sinP;
-          const trackTip = {
-            x: cgW.x + vx * 5.5,
-            y: cgW.y + vy * 5.5,
-            z: 0.4
-          };
-          drawLine3D(cgW, trackTip, "#10b981", 3.5);
+          enqueueLine3D(cgW, { x: cgW.x + vx * 5.2, y: cgW.y + vy * 5.2, z: zDeckMid + 0.12 }, "#10b981", 3.2, [], -0.08, "overlay", "ov_cog");
         }
+
+        // Depth-sorted 3D Close-Quarters Air-Gap Sightlines when within 48 inches (1.22m) of active berth pilings/piers
+        const zRub = zDeckMid * 0.88;
+        [simState.left_clearance_seg, simState.right_clearance_seg].forEach((seg, idx) => {
+          if (!seg || seg.distM > 1.22 || seg.distM <= 0.005) return;
+          const distIn = seg.distM * 39.3701;
+          const col = distIn < 6 ? "#f43f5e" : (distIn < 14 ? "#f59e0b" : "#34d399");
+          const pHull = { x: seg.hx, y: seg.hy, z: zRub };
+          const pObs  = { x: seg.ox, y: seg.oy, z: zRub };
+          const rId = "clr_" + idx;
+          enqueueLine3D(pHull, pObs, col, 2.2, [3, 3], 0.0, "clearance_ruler", rId);
+          enqueueDiscSprite3D(seg.hx, seg.hy, zRub, 0.055, col, "#0f172a", 1.0, -0.02, "clearance_ruler", rId);
+          enqueueDiscSprite3D(seg.ox, seg.oy, zRub, 0.055, col, "#0f172a", 1.0, -0.02, "clearance_ruler", rId);
+        });
       }
     }
 
     function zPivotHeight(pkg) {
-      return pkg.id === "cruiser-52-2023" ? 1.6 : 1.25;
+      return pkg.id === "cruiser-52-2023" ? 1.88 : (pkg.id === "pursuit-s358-2023" ? 1.46 : 1.12);
     }
 
-    // Master 60 FPS Render Loop
+    // Master 60 FPS Render Loop (Strict 3-Pass Pipeline: Water Surface -> Exact Ray-Resolved 3D Solids -> Crisp HUD Labels)
     function renderScene3D() {
       const rect = canvas.parentElement.getBoundingClientRect();
       if (canvas.width !== Math.floor(rect.width) || canvas.height !== Math.floor(rect.height)) {
@@ -3700,8 +4489,13 @@
       const pkg = BOAT_PACKAGES[activeBoatKey];
 
       setupCamera3D(W, H, pkg);
+      sceneQueue3D.length = 0;
+      const hudWorldLabels = [];
+      const pilingBadges = [];
 
-      // Background Water & Horizon Sky Gradient
+      // =====================================================================
+      // PASS 1: SKY, WATER SURFACE, CORRIDOR LINES, WATERLINE RINGS & FOAM
+      // =====================================================================
       const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
       bgGrad.addColorStop(0, "#050b12");
       bgGrad.addColorStop(0.28, "#081826");
@@ -3709,7 +4503,6 @@
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, W, H);
 
-      // 1. Draw GPYC Marina Basin Water Micro-Ripple Grid across Full Fairway (-28m to +28m)
       for (let gx = -27; gx <= 27; gx += 3) {
         drawLine3D({ x: gx, y: 0, z: 0 }, { x: gx, y: 42, z: 0 }, "rgba(56, 189, 248, 0.07)", 1);
       }
@@ -3717,152 +4510,181 @@
         drawLine3D({ x: -27, y: gy, z: 0 }, { x: 27, y: gy, z: 0 }, "rgba(56, 189, 248, 0.07)", 1);
       }
 
+      drawWaterSurfaceCoaching3D(pkg, hudWorldLabels);
+
       const halfSlipM = (pkg.slip_width_ft * 0.3048) / 2;
       const halfPocketM = pkg.loa_m * 0.5 + 2.3;
       const dockZ = 1.05; // 3.5 ft above Lake St. Clair datum
-      const fingerW = 0.78;
+      const fingerW = 0.82; // Exact match to physics `fingerW = 0.82`
       const nx52 = -halfSlipM - 4.1;
       const nxWest36 = nx52 - 5.8;
       const nxEast40 = halfSlipM + 4.8;
 
-      // 2. SOUTH MARINA ROW: Main Concrete Seawall (Y = -2.5m to 0m) & Multi-Slip Finger Piers
-      drawPoly3D([
-        { x: -28, y: -2.5, z: dockZ },
-        { x:  28, y: -2.5, z: dockZ },
-        { x:  28, y:  0.0, z: dockZ },
-        { x: -28, y:  0.0, z: dockZ }
-      ], "#273240", "#475569", 1.5);
-      drawPoly3D([
-        { x: -28, y: 0.0, z: 0.0 },
-        { x:  28, y: 0.0, z: 0.0 },
-        { x:  28, y: 0.0, z: dockZ },
-        { x: -28, y: 0.0, z: dockZ }
-      ], "#1e293b", "#64748b", 1.5);
+      // Waterline ripple rings & prop/thruster surface foam (drawn on water plane z<=0.025 so they NEVER paint over hulls, decks, piers or pilings!)
+      drawPilingWaterlineRing3D(-halfSlipM,       0.80,                 0.22, "west_inner");
+      drawPilingWaterlineRing3D( halfSlipM,       0.80,                 0.22, "east_inner");
+      drawPilingWaterlineRing3D(nx52 - 2.65,      SLIP_LENGTH_M,        0.24, "far_west_piling");
+      drawPilingWaterlineRing3D(nxWest36 - 2.2,   SLIP_LENGTH_M,        0.24, "far_west2_pil");
+      drawPilingWaterlineRing3D(nxEast40 + 2.4,   SLIP_LENGTH_M,        0.24, "far_east_piling");
+      drawPilingWaterlineRing3D(-halfSlipM,       SLIP_LENGTH_M,        0.25, "west_outer");
+      drawPilingWaterlineRing3D( halfSlipM,       SLIP_LENGTH_M,        0.25, "east_outer");
+      drawPilingWaterlineRing3D(-halfPocketM,     NORTH_PIER_Y_M - 0.25, 0.25, "pocket_west_pil");
+      drawPilingWaterlineRing3D( halfPocketM,     NORTH_PIER_Y_M - 0.25, 0.25, "pocket_east_pil");
+      drawWaterSurfacePropAndThrusterPlumes3D(pkg);
 
-      // Target Slip West & East Finger Walkways
-      drawPoly3D([
-        { x: -halfSlipM - fingerW, y: 0, z: dockZ },
-        { x: -halfSlipM,           y: 0, z: dockZ },
-        { x: -halfSlipM,           y: SLIP_LENGTH_M, z: dockZ },
-        { x: -halfSlipM - fingerW, y: SLIP_LENGTH_M, z: dockZ }
-      ], "#334155", "#64748b", 1.2);
-      drawPoly3D([
-        { x: halfSlipM,           y: 0, z: dockZ },
-        { x: halfSlipM + fingerW, y: 0, z: dockZ },
-        { x: halfSlipM + fingerW, y: SLIP_LENGTH_M, z: dockZ },
-        { x: halfSlipM,           y: SLIP_LENGTH_M, z: dockZ }
-      ], "#334155", "#64748b", 1.2);
+      // =====================================================================
+      // PASS 2: ENQUEUE ALL 3D MARINA STRUCTURES, YACHTS, PILINGS & ACTIVE BOAT
+      //         RESOLVED BY EXACT 2D-OVERLAP 3D RAY-PLANE TOPOLOGICAL SORT
+      // =====================================================================
 
-      // Adjacent Slip Finger Piers (West Neighbor & East Neighbor)
-      drawPoly3D([
-        { x: nx52 - 2.65 - fingerW, y: 0, z: dockZ },
-        { x: nx52 - 2.65,           y: 0, z: dockZ },
-        { x: nx52 - 2.65,           y: SLIP_LENGTH_M, z: dockZ },
-        { x: nx52 - 2.65 - fingerW, y: SLIP_LENGTH_M, z: dockZ }
-      ], "#293548", "#475569", 1.0);
-      drawPoly3D([
-        { x: nxEast40 + 2.40,           y: 0, z: dockZ },
-        { x: nxEast40 + 2.40 + fingerW, y: 0, z: dockZ },
-        { x: nxEast40 + 2.40 + fingerW, y: SLIP_LENGTH_M, z: dockZ },
-        { x: nxEast40 + 2.40,           y: SLIP_LENGTH_M, z: dockZ }
-      ], "#293548", "#475569", 1.0);
+      // 2A. South Main Concrete Seawall (exact match to main_seawall maxY = 0.12)
+      enqueueMarinaBox3D(-28.0, 28.0, -2.5, 0.12, 0.0, dockZ, "#273240", "#1e293b", "#475569", 3.5, "seawall", "seawall");
 
-      // 3. NORTH SIDE-TIE T-HEAD PIER & FUEL DOCK POCKET (Y = 34.0m to 36.6m)
-      drawPoly3D([
-        { x: -28, y: NORTH_PIER_Y_M,       z: dockZ },
-        { x:  28, y: NORTH_PIER_Y_M,       z: dockZ },
-        { x:  28, y: NORTH_PIER_Y_M + 2.6, z: dockZ },
-        { x: -28, y: NORTH_PIER_Y_M + 2.6, z: dockZ }
-      ], "#273240", "#475569", 1.5);
-      drawPoly3D([
-        { x: -28, y: NORTH_PIER_Y_M, z: 0.0 },
-        { x:  28, y: NORTH_PIER_Y_M, z: 0.0 },
-        { x:  28, y: NORTH_PIER_Y_M, z: dockZ },
-        { x: -28, y: NORTH_PIER_Y_M, z: dockZ }
-      ], "#1e293b", "#64748b", 1.5);
+      // 2B. Target & Neighbor Finger Piers (exact match to west_pier / east_pier physics bounds!)
+      enqueueMarinaBox3D(-halfSlipM - fingerW, -halfSlipM - 0.04, 0.12, SLIP_LENGTH_M - 0.15, 0.0, dockZ, "#334155", "#1e293b", "#64748b", 2.2, "pier", "pier:west");
+      enqueueMarinaBox3D( halfSlipM + 0.04,     halfSlipM + fingerW, 0.12, SLIP_LENGTH_M - 0.15, 0.0, dockZ, "#334155", "#1e293b", "#64748b", 2.2, "pier", "pier:east");
+      enqueueMarinaBox3D(nx52 - 2.65 - fingerW, nx52 - 2.65,         0.12, SLIP_LENGTH_M - 0.15, 0.0, dockZ, "#293548", "#1e293b", "#475569", 2.8, "pier", "pier:n_west");
+      enqueueMarinaBox3D(nxEast40 + 2.40,       nxEast40 + 2.40 + fingerW, 0.12, SLIP_LENGTH_M - 0.15, 0.0, dockZ, "#293548", "#1e293b", "#475569", 2.8, "pier", "pier:n_east");
 
-      // 3D Red Gas & Green Diesel Fuel Dispensers on the North Fuel Pier (X = -1.2m and +1.2m)
-      [-1.2, 1.2].forEach((fx, idx) => {
-        const pCol = idx === 0 ? "#dc2626" : "#16a34a";
-        drawPoly3D([
-          { x: fx - 0.35, y: NORTH_PIER_Y_M + 0.4, z: dockZ },
-          { x: fx + 0.35, y: NORTH_PIER_Y_M + 0.4, z: dockZ },
-          { x: fx + 0.35, y: NORTH_PIER_Y_M + 0.4, z: dockZ + 1.45 },
-          { x: fx - 0.35, y: NORTH_PIER_Y_M + 0.4, z: dockZ + 1.45 }
-        ], pCol, "#f8fafc", 1.2);
-      });
+      // 2C. North Side-Tie T-Head Pier & Volumetric 3D Fuel Dispensers (exact match to north_fuel_pier minY = NORTH_PIER_Y_M)
+      enqueueMarinaBox3D(-28.0, 28.0, NORTH_PIER_Y_M, NORTH_PIER_Y_M + 2.6, 0.0, dockZ, "#273240", "#1e293b", "#475569", 3.5, "fuel_pier", "fuel_pier");
+      enqueueMarinaBox3D(-1.55, -0.85, NORTH_PIER_Y_M + 0.30, NORTH_PIER_Y_M + 0.85, dockZ, dockZ + 1.45, "#ef4444", "#dc2626", "#f8fafc", 1.0, "fuel_pump", "fuel_pump:1");
+      enqueueMarinaBox3D( 0.85,  1.55, NORTH_PIER_Y_M + 0.30, NORTH_PIER_Y_M + 0.85, dockZ, dockZ + 1.45, "#22c55e", "#16a34a", "#f8fafc", 1.0, "fuel_pump", "fuel_pump:2");
 
-      // 4. Draw All Moored Marina Neighbor Yachts (South Row & North Side-Tie Flanking Yachts)
-      drawNeighbor52Yacht3D(halfSlipM);
-      drawMooredMarinaYacht3D(nxWest36, 6.2, 0.0, 11.0, 3.4, "#1e293b", "#cbd5e1", "36' Moored Cruiser");
-      drawMooredMarinaYacht3D(nxEast40, 6.6, Math.PI, 12.2, 3.8, "#172554", "#e2e8f0", "40' Moored Sportfish");
-      // North Side-Tie Fuel Pocket Flanking 42' Moored Yachts
-      drawMooredMarinaYacht3D(-halfPocketM - 6.6, NORTH_PIER_Y_M - 2.1, Math.PI * 0.5, 12.6, 3.8, "#1e293b", "#e2e8f0", "42' West Fuel Dock Yacht");
-      drawMooredMarinaYacht3D( halfPocketM + 6.6, NORTH_PIER_Y_M - 2.1, Math.PI * 0.5, 12.6, 3.8, "#312e81", "#e2e8f0", "42' East Fuel Dock Yacht");
+      // 2D. All 5 Moored Marina Neighbor Yachts (exact match to physics colliders!)
+      const lbl52 = enqueueNeighbor52Yacht3D(halfSlipM);
+      if (lbl52) hudWorldLabels.push({ ...lbl52, font: "bold 10px 'Inter', sans-serif" });
 
-      // 5. Coaching Overlays & Prop-Wash Plumes
-      drawCoachingOverlays3D(pkg);
-      drawPropWashAndThrusterPlumes3D(pkg);
+      const lblW36 = enqueueMooredMarinaYacht3D(nxWest36, 5.9, 0.0, 11.0, 3.5, "#1e293b", "#cbd5e1", "36' Moored Cruiser", "w36");
+      if (lblW36) hudWorldLabels.push({ ...lblW36, font: "bold 9.5px 'Inter', sans-serif" });
 
-      // 6. Active 3D Boat Hull
-      drawActiveBoat3D(pkg);
+      const lblE40 = enqueueMooredMarinaYacht3D(nxEast40, 6.5, Math.PI, 12.2, 3.9, "#172554", "#e2e8f0", "40' Moored Sportfish", "e40");
+      if (lblE40) hudWorldLabels.push({ ...lblE40, font: "bold 9.5px 'Inter', sans-serif" });
 
-      // 7. Draw All Marina Timber Pilings with Real-Time Inch-Accurate Clearance Badges on the Active Berth
+      const lblNW = enqueueMooredMarinaYacht3D(-halfPocketM - 6.675, NORTH_PIER_Y_M - 2.10, Math.PI * 0.5, 12.65, 3.90, "#1e293b", "#e2e8f0", "42' West Fuel Dock Yacht", "nw42");
+      if (lblNW) hudWorldLabels.push({ ...lblNW, font: "bold 9.5px 'Inter', sans-serif" });
+
+      const lblNE = enqueueMooredMarinaYacht3D( halfPocketM + 6.675, NORTH_PIER_Y_M - 2.10, Math.PI * 0.5, 12.65, 3.90, "#312e81", "#e2e8f0", "42' East Fuel Dock Yacht", "ne42");
+      if (lblNE) hudWorldLabels.push({ ...lblNE, font: "bold 9.5px 'Inter', sans-serif" });
+
+      // 2E. All 9 Physical Timber Pilings (exact physics radii 0.25m / 0.22m / 0.24m!)
       const isSideTie = activeDockOrient === "port_to" || activeDockOrient === "stbd_to";
       const leftIn = Math.max(0, simState.port_clearance_in);
       const rightIn = Math.max(0, simState.stbd_clearance_in);
       const leftCol = leftIn < 6 ? "#f43f5e" : (leftIn < 14 ? "#f59e0b" : "#34d399");
       const rightCol = rightIn < 6 ? "#f43f5e" : (rightIn < 14 ? "#f59e0b" : "#34d399");
 
-      // Inner Seawall Corner Pilings & Neighbor Slip Outer Pilings
-      drawTimberPiling3D(-halfSlipM, 0.8, 0.18, 2.2, null, null, "west_inner");
-      drawTimberPiling3D( halfSlipM, 0.8, 0.18, 2.2, null, null, "east_inner");
-      drawTimberPiling3D(nx52 - 2.65, SLIP_LENGTH_M, 0.20, 2.3, null, null, "far_west_piling");
-      drawTimberPiling3D(nxWest36 - 2.2, SLIP_LENGTH_M, 0.20, 2.3, null, null, "far_west2_pil");
-      drawTimberPiling3D(nxEast40 + 2.4, SLIP_LENGTH_M, 0.20, 2.3, null, null, "far_east_piling");
+      enqueueTimberPiling3D(-halfSlipM,     0.80,          0.22, 2.25, null, null, "west_inner");
+      enqueueTimberPiling3D( halfSlipM,     0.80,          0.22, 2.25, null, null, "east_inner");
+      enqueueTimberPiling3D(nx52 - 2.65,    SLIP_LENGTH_M, 0.24, 2.35, null, null, "far_west_piling");
+      enqueueTimberPiling3D(nxWest36 - 2.2, SLIP_LENGTH_M, 0.24, 2.35, null, null, "far_west2_pil");
+      enqueueTimberPiling3D(nxEast40 + 2.4, SLIP_LENGTH_M, 0.24, 2.35, null, null, "far_east_piling");
 
-      // Target South Finger Slip Entrance Pilings (Show PORT/STBD clearance badges when in Stern-In or Bow-In mode!)
-      const westSlipBadge = !isSideTie
-        ? (activeDockOrient === "stern_in" ? `PORT: ${leftIn.toFixed(1)}"` : `STBD: ${rightIn.toFixed(1)}"`)
-        : null;
+      const westSlipBadge = !isSideTie ? (activeDockOrient === "stern_in" ? `PORT: ${leftIn.toFixed(1)}"` : `STBD: ${rightIn.toFixed(1)}"`) : null;
       const westSlipCol = activeDockOrient === "stern_in" ? leftCol : rightCol;
-
-      const eastSlipBadge = !isSideTie
-        ? (activeDockOrient === "stern_in" ? `STBD: ${rightIn.toFixed(1)}"` : `PORT: ${leftIn.toFixed(1)}"`)
-        : null;
+      const eastSlipBadge = !isSideTie ? (activeDockOrient === "stern_in" ? `STBD: ${rightIn.toFixed(1)}"` : `PORT: ${leftIn.toFixed(1)}"`) : null;
       const eastSlipCol = activeDockOrient === "stern_in" ? rightCol : leftCol;
 
-      drawTimberPiling3D(-halfSlipM, SLIP_LENGTH_M, 0.22, 2.5, westSlipBadge, westSlipCol, "west_outer");
-      drawTimberPiling3D( halfSlipM, SLIP_LENGTH_M, 0.22, 2.5, eastSlipBadge, eastSlipCol, "east_outer");
+      const bWO = enqueueTimberPiling3D(-halfSlipM, SLIP_LENGTH_M, 0.25, 2.55, westSlipBadge, westSlipCol, "west_outer");
+      const bEO = enqueueTimberPiling3D( halfSlipM, SLIP_LENGTH_M, 0.25, 2.55, eastSlipBadge, eastSlipCol, "east_outer");
+      if (bWO) pilingBadges.push(bWO);
+      if (bEO) pilingBadges.push(bEO);
 
-      // North Side-Tie Fuel Pocket Corner Pilings (Show AFT/FWD clearance badges when in Port-Side-To or Starboard-Side-To mode!)
-      const westPocketBadge = isSideTie
-        ? (activeDockOrient === "port_to" ? `AFT: ${leftIn.toFixed(1)}"` : `FWD: ${rightIn.toFixed(1)}"`)
-        : null;
+      const westPocketBadge = isSideTie ? (activeDockOrient === "port_to" ? `AFT: ${leftIn.toFixed(1)}"` : `FWD: ${rightIn.toFixed(1)}"`) : null;
       const westPocketCol = activeDockOrient === "port_to" ? leftCol : rightCol;
-
-      const eastPocketBadge = isSideTie
-        ? (activeDockOrient === "port_to" ? `FWD: ${rightIn.toFixed(1)}"` : `AFT: ${leftIn.toFixed(1)}"`)
-        : null;
+      const eastPocketBadge = isSideTie ? (activeDockOrient === "port_to" ? `FWD: ${rightIn.toFixed(1)}"` : `AFT: ${leftIn.toFixed(1)}"`) : null;
       const eastPocketCol = activeDockOrient === "port_to" ? rightCol : leftCol;
 
-      drawTimberPiling3D(-halfPocketM, NORTH_PIER_Y_M - 0.25, 0.22, 2.5, westPocketBadge, westPocketCol, "pocket_west_pil");
-      drawTimberPiling3D( halfPocketM, NORTH_PIER_Y_M - 0.25, 0.22, 2.5, eastPocketBadge, eastPocketCol, "pocket_east_pil");
+      const bPW = enqueueTimberPiling3D(-halfPocketM, NORTH_PIER_Y_M - 0.25, 0.25, 2.55, westPocketBadge, westPocketCol, "pocket_west_pil");
+      const bPE = enqueueTimberPiling3D( halfPocketM, NORTH_PIER_Y_M - 0.25, 0.25, 2.55, eastPocketBadge, eastPocketCol, "pocket_east_pil");
+      if (bPW) pilingBadges.push(bPW);
+      if (bPE) pilingBadges.push(bPE);
 
-      // 8. Draw 3D Impact Shockwave Ring, Rebound Force Vector & Pivot Callout at Exact Collision Point!
+      // 2F. Active 3D Boat & Close-Quarters Clearance Sightlines
+      enqueueActiveBoat3D(pkg);
+      enqueueBoatVectorAndClearanceOverlays3D(pkg);
+
+      // Resolve exact 3D ray-plane occlusion across all screen-overlapping primitives and render back-to-front!
+      sortSceneQueueExact3D(W, H);
+      for (let i = 0; i < sceneQueue3D.length; i++) {
+        sceneQueue3D[i].draw();
+      }
+
+      // =====================================================================
+      // PASS 3: CRISP FLOATING HUD LABELS, APPARENT PIVOT MARKER & IMPACT FX
+      // =====================================================================
+      for (let i = 0; i < hudWorldLabels.length; i++) {
+        const lbl = hudWorldLabels[i];
+        if (isPointBehindActiveBoat3D(lbl.wx, lbl.wy, lbl.wz, pkg)) continue;
+        const sp = project3D(lbl.wx, lbl.wy, lbl.wz, W, H);
+        if (!sp) continue;
+        ctx.font = lbl.font;
+        ctx.fillStyle = lbl.color;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "alphabetic";
+        ctx.fillText(lbl.text, sp.x, sp.y);
+      }
+
+      // Apparent Pivot-Point Diagnostic Marker (on deck)
+      if (overlays.pivot && camMode !== "helm_aft") {
+        const pivWorld = boatToWorld(simState.pivot_x_m, 0, zPivotHeight(pkg));
+        const scr = project3D(pivWorld.x, pivWorld.y, pivWorld.z, W, H);
+        if (scr) {
+          ctx.fillStyle = "#10b981";
+          ctx.strokeStyle = "#052e16";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(scr.x, scr.y, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.font = "bold 10px 'JetBrains Mono', monospace";
+          ctx.fillStyle = "#6ee7b7";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "alphabetic";
+          ctx.fillText(`PIVOT (${simState.pivot_x_m >= 0 ? "+" : ""}${simState.pivot_x_m.toFixed(2)}m)`, scr.x + 10, scr.y + 3);
+        }
+      }
+
+      // Floating Real-Time Piling Clearance Callout Pills (dimmed slightly if the piling cap itself is behind the boat's cabin)
+      for (let i = 0; i < pilingBadges.length; i++) {
+        const b = pilingBadges[i];
+        const topScr = project3D(b.wx, b.wy, b.wz, W, H);
+        if (!topScr) continue;
+        const capOccluded = isPointBehindActiveBoat3D(b.wx, b.wy, b.wz, pkg);
+        const bx = topScr.x;
+        const by = topScr.y - (capOccluded ? 24 : 16);
+
+        ctx.save();
+        ctx.globalAlpha = capOccluded ? 0.72 : 1.0;
+        ctx.font = "bold 11px 'JetBrains Mono', monospace";
+        const tw = ctx.measureText(b.text).width + 12;
+        ctx.fillStyle = "rgba(9, 14, 22, 0.92)";
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = 1.5;
+        if (capOccluded) ctx.setLineDash([3, 2]);
+        ctx.beginPath();
+        ctx.roundRect(bx - tw / 2, by - 11, tw, 18, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = b.color;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(b.text, bx, by - 2);
+        ctx.restore();
+      }
+
+      // 3D Impact Shockwave Ring, Rebound Force Vector & Pivot Callout at Exact Collision Point
       if (simState.impact_timer_s > 0) {
         const alpha = Math.min(1, simState.impact_timer_s / 1.8);
         const phase = 1.0 - (simState.impact_timer_s / 2.4);
         const impScr = project3D(simState.impact_world_x, simState.impact_world_y, 0.9, W, H);
 
-        const arrowTip = {
-          x: simState.impact_world_x + simState.impact_nx * 2.8,
-          y: simState.impact_world_y + simState.impact_ny * 2.8,
-          z: 0.9
-        };
         drawLine3D(
           { x: simState.impact_world_x, y: simState.impact_world_y, z: 0.9 },
-          arrowTip,
+          { x: simState.impact_world_x + simState.impact_nx * 2.8, y: simState.impact_world_y + simState.impact_ny * 2.8, z: 0.9 },
           `rgba(244, 63, 94, ${alpha})`,
           4.0
         );
