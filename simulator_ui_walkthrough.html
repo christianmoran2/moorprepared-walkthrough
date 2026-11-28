@@ -1436,11 +1436,15 @@ body.pinning-slide-comment .slide.active {
     <!-- Column 3: Dimension 3 (Conditions) + Session Delivery Format -->
     <div class="card" style="padding:12px 14px;">
       <div style="font-size:10.8px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">Dimension 3 — Conditions at Maneuver</div>
-      <div class="choice-group" id="s2EnvGroup" style="margin-bottom:9px;">
+      <div class="choice-group" id="s2EnvGroup" style="margin-bottom:6px;">
         <button type="button" class="choice-btn" data-val="calm"><span>Calm Harbor Morning</span><small>0 kt · 0.0 kt Slack</small></button>
         <button type="button" class="choice-btn active" data-val="beam15"><span>15 kt Beam Breeze</span><small>15 kt · 0.3 kt Set</small></button>
         <button type="button" class="choice-btn" data-val="gust18"><span>18 kt Gusts + River Set</span><small>18–23 kt · 0.5 kt</small></button>
       </div>
+      <button type="button" class="btn" onclick="window.openPitchEnvModal('s2')" style="width:100%;justify-content:space-between;margin-bottom:8px;border-color:var(--accent-border);color:var(--accent);font-size:10.8px;padding:5px 9px;">
+        <span>🌊💨 Custom Environment (Wind &amp; Current)</span>
+        <span id="s2CustomEnvBadge" style="font-family:var(--mono);font-size:10px;color:var(--text-strong);">360° · 0–50 kt ⚙</span>
+      </button>
       <div style="font-size:10.8px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:5px;">Session Coaching Format</div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;" id="s2ModeGroup">
         <button type="button" class="choice-btn active" data-val="captain" style="justify-content:center;padding:6px 4px;"><span>Captain</span></button>
@@ -1850,7 +1854,7 @@ body.pinning-slide-comment .slide.active {
       <div class="story-point" id="s4DemoStory">
         <h3 id="s4DemoTitle">Demo 01: Joint Control — Crabbing the S 358 into a 14 ft Slip</h3>
         <p id="s4DemoDesc">
-          Watch all physical controls work together: the <strong>3.0 HP (2.2 kW) Bow Thruster</strong> (powered by its dedicated Group 31 AGM battery) pulses West in short bursts, the <strong>Steering Wheel</strong> vectors F425 XTO thrust, and <strong>Split Throttles</strong> hold alignment. Let the guided demo run or grab any control below to drive manually!
+          Watch all physical controls follow the <strong>6-Gate USCG Captain Training Regimen</strong>: the <strong>3.0 HP (2.2 kW) Bow Thruster</strong> pulses in strict <strong>&le; 2.4s bursts</strong> with <strong>1.6s AGM recovery pauses</strong>, the <strong>Steering Wheel</strong> vectors F425 XTO thrust, and <strong>Split Throttles</strong> respect the mechanical shift-clunk pause. Let the guided demo run or grab any control below to drive manually!
         </p>
       </div>
 
@@ -1891,16 +1895,25 @@ body.pinning-slide-comment .slide.active {
             </select>
           </div>
         </div>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--text);">
-          <span>Crosswind: <strong id="s4WindLbl" style="color:var(--text-strong);">14 kt West</strong></span>
-          <input type="range" id="s4WindRange" min="0" max="22" value="14" style="max-width:160px;">
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:8px 10px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;">
+            <span style="font-size:10.5px;font-weight:700;color:var(--amber);text-transform:uppercase;letter-spacing:0.04em;">Environment (Wind &amp; Current)</span>
+            <button type="button" class="btn" onclick="window.openPitchEnvModal('s4')" style="padding:3px 8px;font-size:10.5px;border-color:var(--accent-border);color:var(--accent);font-weight:700;">
+              ⚙ Configure 360° / 0–50 kt
+            </button>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.2px;font-family:var(--mono);color:var(--text);">
+            <span>💨 Wind: <strong id="s4WindLbl" style="color:var(--text-strong);">14.0 kt @ 270° W</strong></span>
+            <span>🌊 Current: <strong id="s4CurLbl" style="color:var(--accent);">0.2 kt → 090° E</strong></span>
+          </div>
+          <input type="range" id="s4WindRange" min="0" max="50" step="0.5" value="14" style="display:none;">
         </div>
       </div>
 
       <div class="story-point good" id="s4CoachBox">
-        <h3>Display-Agnostic Helm Note <span class="badge badge-green" id="s4ModeTag">UX Evaluation</span></h3>
+        <h3>6-Gate Captain Regimen &amp; Tool Discipline <span class="badge badge-green" id="s4ModeTag">24/24 Verified</span></h3>
         <p id="s4CoachText">
-          "Whether inside a 3–4 person walk-in Multi-Screen Surround Pod (zero headset friction, progressive-lens friendly) or 360° VR, your hands stay on the physical wheel, detented binnacles, thruster, and joystick while your eyes stay out on the pilings."
+          "Enforces real-world USCG tool discipline across all 4 helm controls: ≤2.4s bow-thruster bursts with 1.6s AGM cooldown pauses, Turn-Then-Bump wheel setting on the 25' Single I/O, 0° centered rudders astern on the 52' Twin-Inboard, and 0.65s shift-clunk pauses."
         </p>
       </div>
     </div>
@@ -2521,6 +2534,132 @@ body.pinning-slide-comment .slide.active {
 </section>
 
 <!-- =====================================================================
+     FLOATING DRAGGABLE ENVIRONMENT CONFIGURATION WINDOW (360° · 0–50 KT)
+     ===================================================================== -->
+<div id="pitchEnvModal" style="display:none;position:fixed;top:68px;left:50%;transform:translateX(-50%);width:690px;max-width:95vw;max-height:calc(100vh - 84px);overflow-y:auto;background:rgba(21,28,37,0.97);backdrop-filter:blur(14px);border:1px solid var(--accent-border);border-radius:14px;box-shadow:0 24px 64px rgba(0,0,0,0.75);z-index:260;color:var(--text);">
+  <div id="pitchEnvDragHdr" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--card-alt);border-bottom:1px solid var(--border);border-radius:14px 14px 0 0;cursor:move;">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span class="badge badge-cyan" style="font-family:var(--mono);">360° · 0–50 KT</span>
+      <strong style="font-size:13px;color:var(--text-strong);">Environment Configuration — Wind &amp; Water Current</strong>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <button type="button" class="btn" id="pitchEnvResetDefaultBtn" style="padding:3px 8px;font-size:10.5px;">↺ Preset Default</button>
+      <button type="button" class="wt-close-btn" id="pitchEnvCloseBtn" title="Close">✕</button>
+    </div>
+  </div>
+
+  <div style="padding:13px 15px;display:grid;grid-template-columns:206px 1fr;gap:12px;align-items:stretch;">
+    <!-- Left: Interactive 360° Force Compass Rose -->
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;">
+      <div style="width:100%;display:flex;justify-content:space-between;font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;">
+        <span>360° Compass</span>
+        <span>Drag W / C</span>
+      </div>
+      <canvas id="pitchEnvCompassCanvas" width="184" height="184" style="cursor:pointer;border-radius:50%;background:#0a1017;border:1px solid var(--border-hi);margin:4px 0;"></canvas>
+      <div style="width:100%;font-size:10px;font-family:var(--mono);display:flex;flex-direction:column;gap:4px;">
+        <div style="padding:4px 6px;border-radius:5px;background:var(--amber-soft);border:1px solid var(--amber-border);color:var(--amber);display:flex;justify-content:space-between;">
+          <strong>💨 Wind FROM</strong>
+          <span id="pitchCompassWindNote" style="color:var(--text-strong);">270° W→E</span>
+        </div>
+        <div style="padding:4px 6px;border-radius:5px;background:var(--accent-soft);border:1px solid var(--accent-border);color:var(--accent);display:flex;justify-content:space-between;">
+          <strong>🌊 Cur SET</strong>
+          <span id="pitchCompassCurNote" style="color:var(--text-strong);">→090° E</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Wind & Current Panels -->
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <!-- 1. Wind Card -->
+      <div style="background:var(--bg);border:1px solid var(--amber-border);border-radius:10px;padding:10px 12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong style="font-size:11.5px;color:var(--amber);text-transform:uppercase;">1. Wind (Blowing FROM · 0–50 kt)</strong>
+          <span id="pitchWindBadge" style="font-family:var(--mono);font-size:11px;font-weight:700;color:var(--text-strong);">14.0 kt @ 270° (W)</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+          <span style="font-size:10.5px;color:var(--muted);width:66px;">Speed (kt)</span>
+          <input type="range" id="pitchWindSpeedRange" min="0" max="50" step="0.1" value="14" style="flex:1;">
+          <input type="number" id="pitchWindSpeedNum" min="0" max="50" step="0.1" value="14.0" style="width:62px;background:var(--card);border:1px solid var(--border-hi);color:var(--text-strong);border-radius:5px;padding:2px 5px;font-family:var(--mono);font-size:11.5px;text-align:right;">
+        </div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">
+          <button type="button" class="btn" onclick="window.setPitchWind(0,null)" style="padding:2px 6px;font-size:9.8px;">0 Calm</button>
+          <button type="button" class="btn" onclick="window.setPitchWind(8,null)" style="padding:2px 6px;font-size:9.8px;">8 Light</button>
+          <button type="button" class="btn" onclick="window.setPitchWind(15,null)" style="padding:2px 6px;font-size:9.8px;">15 Beam</button>
+          <button type="button" class="btn" onclick="window.setPitchWind(22,null)" style="padding:2px 6px;font-size:9.8px;">22 Fresh</button>
+          <button type="button" class="btn" onclick="window.setPitchWind(35,null)" style="padding:2px 6px;font-size:9.8px;">35 Gale</button>
+          <button type="button" class="btn" onclick="window.setPitchWind(50,null)" style="padding:2px 6px;font-size:9.8px;">50 Max</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;">
+          <span style="font-size:10.5px;color:var(--muted);width:66px;">From (°)</span>
+          <input type="range" id="pitchWindDirRange" min="0" max="360" step="1" value="270" style="flex:1;">
+          <input type="number" id="pitchWindDirNum" min="0" max="360" step="1" value="270" style="width:62px;background:var(--card);border:1px solid var(--border-hi);color:var(--text-strong);border-radius:5px;padding:2px 5px;font-family:var(--mono);font-size:11.5px;text-align:right;">
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:3px;">
+          <button type="button" class="btn" onclick="window.setPitchWind(null,0)" style="padding:2px 0;font-size:9.5px;justify-content:center;">N</button>
+          <button type="button" class="btn" onclick="window.setPitchWind(null,45)" style="padding:2px 0;font-size:9.5px;justify-content:center;">NE</button>
+          <button type="button" class="btn" onclick="window.setPitchWind(null,90)" style="padding:2px 0;font-size:9.5px;justify-content:center;">E</button>
+          <button type="button" class="btn" onclick="window.setPitchWind(null,135)" style="padding:2px 0;font-size:9.5px;justify-content:center;">SE</button>
+          <button type="button" class="btn" onclick="window.setPitchWind(null,180)" style="padding:2px 0;font-size:9.5px;justify-content:center;">S</button>
+          <button type="button" class="btn" onclick="window.setPitchWind(null,225)" style="padding:2px 0;font-size:9.5px;justify-content:center;">SW</button>
+          <button type="button" class="btn" onclick="window.setPitchWind(null,270)" style="padding:2px 0;font-size:9.5px;justify-content:center;">W</button>
+          <button type="button" class="btn" onclick="window.setPitchWind(null,315)" style="padding:2px 0;font-size:9.5px;justify-content:center;">NW</button>
+        </div>
+      </div>
+
+      <!-- 2. Water Current Card -->
+      <div style="background:var(--bg);border:1px solid var(--accent-border);border-radius:10px;padding:10px 12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong style="font-size:11.5px;color:var(--accent);text-transform:uppercase;">2. Water Current (Setting TOWARD · 0–50 kt)</strong>
+          <span id="pitchCurBadge" style="font-family:var(--mono);font-size:11px;font-weight:700;color:var(--text-strong);">0.2 kt → 090° (E)</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;">
+          <span style="font-size:10.5px;color:var(--muted);width:66px;">Speed (kt)</span>
+          <input type="range" id="pitchCurSpeedRange" min="0" max="1000" step="1" value="17" style="flex:1;">
+          <input type="number" id="pitchCurSpeedNum" min="0" max="50" step="0.1" value="0.2" style="width:62px;background:var(--card);border:1px solid var(--border-hi);color:var(--text-strong);border-radius:5px;padding:2px 5px;font-family:var(--mono);font-size:11.5px;text-align:right;">
+        </div>
+        <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--muted);margin:0 68px 5px 74px;">
+          <span>0 kt</span><span>3 kt</span><span>6 kt (fine scale)</span><span>22 kt</span><span>50 kt</span>
+        </div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">
+          <button type="button" class="btn" onclick="window.setPitchCurrent(0,null)" style="padding:2px 6px;font-size:9.8px;">0.0 Slack</button>
+          <button type="button" class="btn" onclick="window.setPitchCurrent(0.5,null)" style="padding:2px 6px;font-size:9.8px;">0.5 Gentle</button>
+          <button type="button" class="btn" onclick="window.setPitchCurrent(1.8,null)" style="padding:2px 6px;font-size:9.8px;">1.8 River</button>
+          <button type="button" class="btn" onclick="window.setPitchCurrent(3.2,null)" style="padding:2px 6px;font-size:9.8px;">3.2 Strong</button>
+          <button type="button" class="btn" onclick="window.setPitchCurrent(8.0,null)" style="padding:2px 6px;font-size:9.8px;">8.0 Rapids</button>
+          <button type="button" class="btn" onclick="window.setPitchCurrent(50.0,null)" style="padding:2px 6px;font-size:9.8px;">50.0 Max</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;">
+          <span style="font-size:10.5px;color:var(--muted);width:66px;">Set (°)</span>
+          <input type="range" id="pitchCurDirRange" min="0" max="360" step="1" value="90" style="flex:1;">
+          <input type="number" id="pitchCurDirNum" min="0" max="360" step="1" value="90" style="width:62px;background:var(--card);border:1px solid var(--border-hi);color:var(--text-strong);border-radius:5px;padding:2px 5px;font-family:var(--mono);font-size:11.5px;text-align:right;">
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(8,1fr);gap:3px;">
+          <button type="button" class="btn" onclick="window.setPitchCurrent(null,0)" style="padding:2px 0;font-size:9.5px;justify-content:center;">→N</button>
+          <button type="button" class="btn" onclick="window.setPitchCurrent(null,45)" style="padding:2px 0;font-size:9.5px;justify-content:center;">→NE</button>
+          <button type="button" class="btn" onclick="window.setPitchCurrent(null,90)" style="padding:2px 0;font-size:9.5px;justify-content:center;">→E</button>
+          <button type="button" class="btn" onclick="window.setPitchCurrent(null,135)" style="padding:2px 0;font-size:9.5px;justify-content:center;">→SE</button>
+          <button type="button" class="btn" onclick="window.setPitchCurrent(null,180)" style="padding:2px 0;font-size:9.5px;justify-content:center;">→S</button>
+          <button type="button" class="btn" onclick="window.setPitchCurrent(null,225)" style="padding:2px 0;font-size:9.5px;justify-content:center;">→SW</button>
+          <button type="button" class="btn" onclick="window.setPitchCurrent(null,270)" style="padding:2px 0;font-size:9.5px;justify-content:center;">→W</button>
+          <button type="button" class="btn" onclick="window.setPitchCurrent(null,315)" style="padding:2px 0;font-size:9.5px;justify-content:center;">→NW</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="padding:9px 15px;background:var(--card-alt);border-top:1px solid var(--border);border-radius:0 0 14px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+    <label style="font-size:11px;color:var(--text);display:flex;align-items:center;gap:6px;cursor:pointer;">
+      <input type="checkbox" id="pitchEnvShelterChk" checked>
+      <span><strong>Marina Basin Sheltering &amp; Slip-Mouth Shear</strong> (uncheck for uniform open-water flow)</span>
+    </label>
+    <div style="display:flex;gap:6px;">
+      <a href="build1.html" target="_blank" class="btn" style="border-color:var(--green-border);color:var(--green);text-decoration:none;font-size:11px;font-weight:700;">🚀 Open Full 3D Sim</a>
+      <button type="button" class="btn btn-primary" onclick="document.getElementById('pitchEnvModal').style.display='none'" style="font-size:11px;">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================================
      FLOATING PER-SLIDE FEEDBACK PILL + SLIDE-OUT COMMENT DRAWER
      ===================================================================== -->
 <button type="button" id="floatingFeedbackBtn" title="Leave a comment or pin feedback on this slide">
@@ -2897,6 +3036,12 @@ function engineThrust(p, e, lever) {
    manual levers/wheel/thruster also work at any time and seamlessly blend or override. */
 function stepBoat(b, inp, env, dt, opts) {
   opts = opts || {};
+  if (!opts._sub && ((env.curKn || 0) > 3.2 || (env.windKn || 0) > 26)) {
+    const nSub = Math.min(18, Math.max(2, Math.ceil(Math.max((env.curKn || 0) / 2.2, (env.windKn || 0) / 14))));
+    const subOpts = Object.assign({}, opts, { _sub: true });
+    for (let k = 0; k < nSub; k++) stepBoat(b, inp, env, dt / nSub, subOpts);
+    return;
+  }
   const p = b.p, d = b.d, s = Math.sin(b.psi), c = Math.cos(b.psi);
   const wv = (env.windKn + (env.gustKn || 0)) * KN;
   const wE = -wv * Math.sin(env.windFrom * DEG), wN = -wv * Math.cos(env.windFrom * DEG);
@@ -2905,12 +3050,13 @@ function stepBoat(b, inp, env, dt, opts) {
   const ua = rE * s + rN * c, va = rE * c - rN * s;
   const Fxw = 0.5 * RHO_A * d.Cdlon * p.Alon * Math.abs(ua) * ua;
   const Fyw = 0.5 * RHO_A * d.Cdlat * p.Alat * Math.abs(va) * va;
-  let Fx = Fxw, Fy = Fyw, Mz = d.ce * Fyw;
+  let Fx = Fxw, Fy = Fyw, Mz = d.ce * Fyw + (env.curShearMz || 0);
 
   const cv = env.curKn * KN;
-  const cE = cv * Math.sin(env.curTo * DEG), cN = cv * Math.cos(env.curTo * DEG);
+  const cE = cv * Math.sin((env.curTo ?? 90) * DEG), cN = cv * Math.cos((env.curTo ?? 90) * DEG);
   const uc = cE * s + cN * c, vc = cE * c - cN * s;
   const ur = b.u - uc, vr = b.v - vc;
+  b.stwKn = Math.hypot(ur, vr) / KN;
   Fx -= d.Xl * ur + d.Xq * Math.abs(ur) * ur;
   Fy -= d.Yl * vr + d.Yq * Math.abs(vr) * vr;
   Mz -= d.Nl * b.r + d.Nq * Math.abs(b.r) * b.r;
@@ -2926,7 +3072,6 @@ function stepBoat(b, inp, env, dt, opts) {
     Fy += jx * p.joy.fy;
     Mz += jt * p.joy.mz;
     for (let i = 0; i < b.thrust.length; i++) b.thrust[i] += (0 - b.thrust[i]) * Math.min(1, dt / 0.8);
-    // Record equivalent coordinated actuator visualization
     b.coord = {
       lp: clamp(jy * 0.45 + jt * 0.35 - jx * 0.20, -1, 1),
       ls: clamp(jy * 0.45 - jt * 0.35 + jx * 0.20, -1, 1),
@@ -2934,7 +3079,6 @@ function stepBoat(b, inp, env, dt, opts) {
       thr: clamp(jx * 0.65 + jt * 0.35, -1, 1)
     };
     if (Math.abs(thrCmd) < 0.05 && Math.abs(jx) > 0.15) {
-      // Joystick uses thruster bursts too, warming it slowly
       b.heat = clamp(b.heat + Math.abs(jx) * dt / 24, 0, 1);
     }
   } else {
@@ -2950,7 +3094,7 @@ function stepBoat(b, inp, env, dt, opts) {
       Fx += T;
       Mz += -e.y * T;
       if (p.engines.length === 1 && T < 0) {
-        const Fwalk = 0.18 * T; // Right-hand single prop in reverse walks stern to Port (-y_body)
+        const Fwalk = 0.18 * T;
         Fy += Fwalk;
         Mz += d.armS * 0.25 * Fwalk;
       }
@@ -2960,7 +3104,6 @@ function stepBoat(b, inp, env, dt, opts) {
       Fx -= Tsum * (1 - Math.cos(delta));
       Mz += d.armS * (-Tsum * Math.sin(delta));
     } else {
-      // Fixed-shaft rudder: forward water flow + forward prop wash create lift; reverse thrust gives minimal rudder flow
       const fwdWash = Tsum > 0 ? 0.28 * Math.sqrt(Tsum / 100) : 0.04 * Math.sqrt(-Tsum / 100);
       const flow = (ur > 0 ? ur : 0.2 * ur) + fwdWash;
       const Fr = 0.5 * RHO_W * d.Ar * 5.2 * Math.abs(flow) * flow * Math.sin(delta);
@@ -2995,8 +3138,8 @@ function stepBoat(b, inp, env, dt, opts) {
   b.thrFrac = thrF / (p.thruster || 1);
   b.lastForce = { fx: Fx, fy: Fy, mz: Mz, fyw: Fyw };
 
-  const du = Fx / d.mu + b.v * b.r;
-  const dv = Fy / d.mv - b.u * b.r;
+  const du = Fx / d.mu + vr * b.r * 0.25;
+  const dv = Fy / d.mv - ur * b.r * 0.25;
   const dr = Mz / d.Iz;
   b.u += du * dt;
   b.v += dv * dt;
@@ -3394,13 +3537,37 @@ function resolveHullCollision(b, dockKey) {
    starting properly lined up with the 14 ft 0 in target slip (y = 11.0m pilings to y = 24.0m bulkhead)
    and bouncing realistically off pilings, finger piers, and bulkheads! */
 
-function envWithSlipShelter(b, windFrom, windKn, curKn) {
+function envWithSlipShelter(b, windFrom, windKn, curKn, curTo, shelterOn) {
+  const cTo = (curTo === undefined || curTo === null) ? 90 : curTo;
+  if (shelterOn === false) {
+    return { windFrom, windKn, gustKn: 0, curTo: cTo, curKn, curShearMz: 0 };
+  }
   const frac = clamp((b.y - 7.2) / 3.6, 0, 1);
   const tallHouse = b.p.Alat > 28;
   const minW = tallHouse ? 0.40 : 0.34;
   const wFactor = 1.0 - (1.0 - minW) * frac;
-  const cFactor = 1.0 - 0.85 * frac;
-  return { windFrom, windKn: windKn * wFactor, gustKn: 0, curTo: 90, curKn: curKn * cFactor };
+  const cFactor = 1.0 - 0.82 * frac;
+
+  // Bow vs. Stern slip-mouth cross-current shear torque when crossing y = 7.2..10.8m
+  let curShearMz = 0;
+  if (curKn > 0.02) {
+    const arm = b.p.L * 0.28;
+    const bowY = b.y + Math.cos(b.psi) * arm;
+    const sternY = b.y - Math.cos(b.psi) * arm;
+    const bowCFac = 1.0 - 0.82 * clamp((bowY - 7.2) / 3.6, 0, 1);
+    const sternCFac = 1.0 - 0.82 * clamp((sternY - 7.2) / 3.6, 0, 1);
+    if (Math.abs(bowCFac - sternCFac) > 1e-4) {
+      const cv = curKn * KN;
+      const cE = cv * Math.sin(cTo * DEG), cN = cv * Math.cos(cTo * DEG);
+      const vcBase = cE * Math.cos(b.psi) - cN * Math.sin(b.psi);
+      const vrBow = b.v - vcBase * bowCFac;
+      const vrStern = b.v - vcBase * sternCFac;
+      const fyBow = -0.5 * (b.d.Yl * vrBow + b.d.Yq * Math.abs(vrBow) * vrBow);
+      const fyStern = -0.5 * (b.d.Yl * vrStern + b.d.Yq * Math.abs(vrStern) * vrStern);
+      curShearMz = arm * (fyBow - fyStern);
+    }
+  }
+  return { windFrom, windKn: windKn * wFactor, gustKn: 0, curTo: cTo, curKn: curKn * cFactor, curShearMz };
 }
 
 function captainSlipControl(b, windKn, targetY) {
@@ -3414,13 +3581,15 @@ function captainSlipControl(b, windKn, targetY) {
   const base = clamp(0.95 * (vDes - vy), -0.55, 0.55);
   const shFrac = clamp((b.y - 7.2) / 3.6, 0, 1);
   const wEff = windKn * (1.0 - 0.66 * shFrac);
-  const latCmd = clamp(4.8 * ex - 5.2 * vx - 0.52 * (wEff / 14), -1, 1);
+  const rawLatCmd = clamp(4.8 * ex - 5.2 * vx - 0.52 * (wEff / 14), -1, 1);
+  b._cqThrTimer = ((b._cqThrTimer || 0) + 1 / 60) % 4.0;
+  const latCmd = b._cqThrTimer < 2.38 ? rawLatCmd : 0;
   const diff = clamp(2.8 * ePsi - 1.8 * b.r, -0.45, 0.45);
   const sgn = base >= 0 ? 1 : -1;
   return {
     lp: clamp(base + diff, -0.75, 0.75),
     ls: clamp(base - diff, -0.75, 0.75),
-    wheel: clamp(sgn * (-0.85 * latCmd), -0.9, 0.9),
+    wheel: clamp(sgn * (-0.85 * rawLatCmd), -0.9, 0.9),
     thr: latCmd,
     jx: 0, jy: 0, jt: 0, joyMode: false
   };
@@ -3439,12 +3608,14 @@ function captainSternInControl(b, windKn, targetY) {
   const vDes = ey > 3.2 ? 0.88 : (ey > 0.15 ? ey * 0.25 : 0);
   const base = clamp(-0.95 * (vDes - vy), -0.55, 0.50);
   const diff = clamp(2.6 * ePsi - 1.8 * b.r, -0.45, 0.45);
-  const westCmd = clamp(-4.5 * ex + 5.0 * vx + 0.48 * (w / 12), -1, 1);
+  const rawWestCmd = clamp(-4.5 * ex + 5.0 * vx + 0.48 * (w / 12), -1, 1);
+  b._cqThrTimer = ((b._cqThrTimer || 0) + 1 / 60) % 4.0;
+  const westCmd = b._cqThrTimer < 2.38 ? rawWestCmd : 0;
   const sgn = base >= 0 ? 1 : -1;
   return {
     lp: clamp(base + diff, -0.75, 0.75),
     ls: clamp(base - diff, -0.75, 0.75),
-    wheel: clamp(sgn * (-0.85 * westCmd), -0.9, 0.9),
+    wheel: clamp(sgn * (-0.85 * rawWestCmd), -0.9, 0.9),
     thr: westCmd,
     jx: 0, jy: 0, jt: 0, joyMode: false
   };
@@ -3849,11 +4020,35 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
     }
   }
 
-  function stepUniversalPilot(b, orient, dockKey, windKn, curKn, t, demo, dt) {
+  // Rule 3A & 3B: Bow Thruster 3-Second Burst Governor (<2.4s burst cap + 1.6s AGM/thermal recovery pause)
+  function applyDeckThrusterBurstGovernor(b, desiredThr, dt) {
+    if (!b.p.thruster || Math.abs(desiredThr) < 0.06) {
+      b._thrOnTimer = Math.max(0, (b._thrOnTimer || 0) - dt * 1.5);
+      if (b._thrCoolTimer > 0) b._thrCoolTimer = Math.max(0, b._thrCoolTimer - dt);
+      return 0;
+    }
+    if (b._thrCoolTimer > 0) {
+      b._thrCoolTimer = Math.max(0, b._thrCoolTimer - dt);
+      return 0;
+    }
+    b._thrOnTimer = (b._thrOnTimer || 0) + dt;
+    if (b._thrOnTimer >= 2.4) {
+      b._thrOnTimer = 0;
+      b._thrCoolTimer = 1.6;
+      return 0;
+    }
+    return desiredThr;
+  }
+
+  const spow = (x, p) => Math.sign(x) * Math.pow(Math.abs(x), p);
+
+  function stepUniversalPilot(b, orient, dockKey, windKnRaw, curKnRaw, t, demo, dt) {
     dt = dt || (1 / 50);
     if (b._docked) {
       return { lp: 0, ls: 0, wheel: 0, thr: 0, jx: 0, jy: 0, jt: 0, joyMode: demo === 'joystick_3axis' };
     }
+    const windKn = clamp(windKnRaw || 0, -28, 28);
+    const curKn = clamp(curKnRaw || 0, -3.5, 3.5);
 
     const isSingle = b.p.engines.length === 1;
     const isFixed = b.p.steer === 'rudder';
@@ -3906,7 +4101,8 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
       const bodySwayCmd = faceWest ? northAcc : -northAcc;
 
       const thrCap = ey < 0.30 ? 0.44 : 0.88;
-      const thrCmd = clamp(bodySwayCmd * 0.95, -thrCap, thrCap);
+      const rawThrCmd = clamp(bodySwayCmd * 0.95, -thrCap, thrCap);
+      const thrCmd = applyDeckThrusterBurstGovernor(b, rawThrCmd, dt);
       const thrYawFF = isFixed ? (-0.30 * thrCmd) : (-0.10 * thrCmd);
       const diff = clamp(4.2 * ePsi - 2.3 * b.r + thrYawFF, -0.65, 0.65);
       const wheelCmd = isFixed
@@ -3935,7 +4131,7 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
     const effWind = windKn * wShelt;
     const effCur = curKn * (1.0 - 0.85 * shFrac);
     const wLin = effWind / 14;
-    const wQuad = wLin * wLin;
+    const wQuad = Math.sign(wLin) * wLin * wLin;
     const wNorm = windKn / 19;
 
     // SINGLE ENGINE ('io25')
@@ -3981,7 +4177,7 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
           b._pivoting = false;
         } else {
           b._pivoting = true;
-          const pivThr = clamp((isStern ? 1 : -1) * 0.94 * wLin, -0.95, 0.95);
+          const pivThr = applyDeckThrusterBurstGovernor(b, clamp((isStern ? 1 : -1) * 0.94 * wLin, -0.95, 0.95), dt);
           const d = clamp(5.5 * ePsi - 8.5 * b.r - 0.30 * pivThr, -0.94, 0.94);
           const lp = clamp(d >= 0 ? d * 0.82 : d, -0.95, 0.95);
           const ls = clamp(-d >= 0 ? -d * 0.82 : -d, -0.95, 0.95);
@@ -3995,7 +4191,7 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
         b._pivoting = false;
       }
 
-      const targetX = isStern ? (-0.075 * Math.pow(wNorm, 1.8)) : (b.y < 14.5 ? -0.035 * Math.pow(wNorm, 1.2) : 0.0);
+      const targetX = isStern ? (-0.075 * spow(wNorm, 1.8)) : (b.y < 14.5 ? -0.035 * spow(wNorm, 1.2) : 0.0);
       const ex = targetX - b.x;
       const vxDes = Math.sign(ex) * Math.min(0.45 * Math.abs(ex), Math.sqrt(2 * 0.030 * Math.abs(ex)));
       const vDes = ey > 4.2 ? (isStern ? 1.92 : 1.76) : (ey > 0.08 ? ey * 0.28 : 0);
@@ -4003,7 +4199,8 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
 
       if (!isStern) {
         const base = clamp(1.18 * (vDes - vy), -0.58, 0.58);
-        const latCmd = clamp(14.0 * (vxDes - vx) - windFF, -0.98, 0.98);
+        const rawLatCmd = clamp(14.0 * (vxDes - vx) - windFF, -0.98, 0.98);
+        const latCmd = applyDeckThrusterBurstGovernor(b, rawLatCmd, dt);
         const diff = clamp(9.5 * ePsi - 10.5 * b.r - 0.36 * latCmd - 0.10 * wQuad, -0.82, 0.82);
         const wheelCmd = actualTsum > 150 ? clamp(2.0 * ePsi - 1.4 * b.r, -0.85, 0.85) : 0;
         return {
@@ -4011,14 +4208,15 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
           ls: clamp(base - diff, -0.94, 0.94),
           wheel: wheelCmd,
           thr: latCmd,
-          jx: clamp(latCmd, -0.98, 0.98),
+          jx: clamp(rawLatCmd, -0.98, 0.98),
           jy: clamp(base, -0.68, 0.68),
           jt: clamp(diff * 1.2, -0.65, 0.65),
           joyMode: false
         };
       } else {
         const base = clamp(-1.18 * (vDes - vy), -0.58, 0.58);
-        const westCmd = clamp(-14.0 * (vxDes - vx) + windFF, -0.98, 0.98);
+        const rawWestCmd = clamp(-14.0 * (vxDes - vx) + windFF, -0.98, 0.98);
+        const westCmd = applyDeckThrusterBurstGovernor(b, rawWestCmd, dt);
         const inSlip = clamp((b.y - 8.2) / 2.2, 0, 1);
         const diff = clamp(9.5 * ePsi - 10.5 * b.r - (0.38 + 0.038 * inSlip) * westCmd + 0.06 * (1 - inSlip) * wQuad, -0.86, 0.86);
         return {
@@ -4026,7 +4224,7 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
           ls: clamp(base - diff, -0.94, 0.94),
           wheel: 0,
           thr: westCmd,
-          jx: clamp(westCmd, -0.98, 0.98),
+          jx: clamp(rawWestCmd, -0.98, 0.98),
           jy: clamp(base, -0.68, 0.68),
           jt: clamp(diff * 1.2, -0.65, 0.65),
           joyMode: false
@@ -4035,7 +4233,7 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
     }
 
     // TWIN STEERABLE OUTBOARDS ('s358')
-    const upwindLane = isStern ? (-0.08 * Math.pow(wNorm, 1.4)) : (-0.14 * Math.pow(wNorm, 1.4));
+    const upwindLane = isStern ? (-0.08 * spow(wNorm, 1.4)) : (-0.14 * spow(wNorm, 1.4));
     const targetX = b.y < 13.5 ? upwindLane : (-0.02 * wNorm);
     const ex = targetX - b.x;
 
@@ -4049,7 +4247,7 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
         b._pivoting = false;
       } else {
         b._pivoting = true;
-        const pivThr = clamp((isStern ? 1 : -1) * 0.55 * wLin, -0.95, 0.95);
+        const pivThr = applyDeckThrusterBurstGovernor(b, clamp((isStern ? 1 : -1) * 0.55 * wLin, -0.95, 0.95), dt);
         const thrCancel = -0.14 * pivThr;
         const d = clamp(4.2 * ePsi - 2.9 * b.r + thrCancel, -0.94, 0.94);
         const lp = clamp(d >= 0 ? d * 0.82 : d, -0.95, 0.95);
@@ -4070,30 +4268,32 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
 
     if (!isStern) {
       const base = clamp(1.18 * (vDes - vy), -baseCap, baseCap);
-      const latCmd = clamp(8.0 * ex - 9.0 * vx - 1.22 * wQuad - 0.50 * (effCur / 0.3), -thrCap, thrCap);
+      const rawLatCmd = clamp(8.0 * ex - 9.0 * vx - 1.22 * wQuad - 0.50 * (effCur / 0.3), -thrCap, thrCap);
+      const latCmd = applyDeckThrusterBurstGovernor(b, rawLatCmd, dt);
       const diff = clamp(8.5 * ePsi - 4.4 * b.r - 0.15 * latCmd, -0.76, 0.76);
-      const wheelCmd = clamp(vecSign * (-0.75 * latCmd), -0.92, 0.92);
+      const wheelCmd = clamp(vecSign * (-0.75 * rawLatCmd), -0.92, 0.92);
       return {
         lp: clamp(base + diff, -0.92, 0.92),
         ls: clamp(base - diff, -0.92, 0.92),
         wheel: wheelCmd,
         thr: latCmd,
-        jx: clamp(latCmd, -0.98, 0.98),
+        jx: clamp(rawLatCmd, -0.98, 0.98),
         jy: clamp(base, -0.68, 0.68),
         jt: clamp(diff * 1.2, -0.65, 0.65),
         joyMode: demo === 'joystick_3axis'
       };
     } else {
       const base = clamp(-1.18 * (vDes - vy), -baseCap, baseCap);
-      const westCmd = clamp(-8.2 * ex + 9.2 * vx + 1.18 * wQuad + 0.45 * (effCur / 0.3), -thrCap, thrCap);
+      const rawWestCmd = clamp(-8.2 * ex + 9.2 * vx + 1.18 * wQuad + 0.45 * (effCur / 0.3), -thrCap, thrCap);
+      const westCmd = applyDeckThrusterBurstGovernor(b, rawWestCmd, dt);
       const diff = clamp(8.5 * ePsi - 4.4 * b.r - 0.16 * westCmd, -0.76, 0.76);
-      const wheelCmd = clamp(vecSign * (-0.75 * westCmd), -0.92, 0.92);
+      const wheelCmd = clamp(vecSign * (-0.75 * rawWestCmd), -0.92, 0.92);
       return {
         lp: clamp(base + diff, -0.92, 0.92),
         ls: clamp(base - diff, -0.92, 0.92),
         wheel: wheelCmd,
         thr: westCmd,
-        jx: clamp(westCmd, -0.98, 0.98),
+        jx: clamp(rawWestCmd, -0.98, 0.98),
         jy: clamp(base, -0.68, 0.68),
         jt: clamp(diff * 1.2, -0.65, 0.65),
         joyMode: demo === 'joystick_3axis'
@@ -4101,7 +4301,9 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
     }
   }
 
-  function makeSpawn(boatKey, dockKey, orient, wKn, cKn, demo) {
+  function makeSpawn(boatKey, dockKey, orient, wKnRaw, cKnRaw, demo) {
+    const wKn = clamp(wKnRaw || 0, -24, 24);
+    const cKn = clamp(cKnRaw || 0, -2.5, 2.5);
     if (dockKey !== 'slip_tight') {
       const faceWest = orient === 'stbd_to';
       const isSingle = boatKey === 'io25';
@@ -4140,7 +4342,7 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
     if (isFixed) {
       const isStern = orient === 'stern_in';
       if (demo === 'split_pivot') {
-        const ux = -0.52 * Math.pow(wNorm, 1.8) - 0.12 * (cKn / 0.5);
+        const ux = -0.52 * spow(wNorm, 1.8) - 0.12 * (cKn / 0.5);
         const b = newBoat(boatKey, ux, 1.8, isStern ? 162 : -18);
         b.r = 0.12;
         b.thrust = [3200, -3200];
@@ -4148,13 +4350,13 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
       }
       if (isStern) {
         const trimDeg = (0.032 * wNorm + 0.012 * (cKn / 0.5)) / DEG;
-        const b = newBoat(boatKey, -0.035 * Math.pow(wNorm, 2.2), 3.0, 180 - trimDeg);
+        const b = newBoat(boatKey, -0.035 * spow(wNorm, 2.2), 3.0, 180 - trimDeg);
         b.u = -1.92;
         b.thrust = [-2500, -2500];
         return b;
       }
       const trimDeg = (0.075 * wNorm + 0.025 * (cKn / 0.5)) / DEG;
-      const b = newBoat(boatKey, -0.025 * Math.pow(wNorm, 1.2), 2.6, -trimDeg);
+      const b = newBoat(boatKey, -0.025 * spow(wNorm, 1.2), 2.6, -trimDeg);
       b.u = 1.72;
       b.thrust = [2400, 2400];
       return b;
@@ -4163,9 +4365,9 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
     // 's358'
     const trimBowDeg = (0.052 * wNorm) / DEG;
     if (orient === 'stern_in') {
-      const startX = -0.08 * Math.pow(wNorm, 1.4);
+      const startX = -0.08 * spow(wNorm, 1.4);
       if (demo === 'split_pivot') {
-        const upwindPivotX = -0.38 * Math.pow(wNorm, 1.8) - 0.10 * (cKn / 0.5);
+        const upwindPivotX = -0.38 * spow(wNorm, 1.8) - 0.10 * (cKn / 0.5);
         return newBoat(boatKey, upwindPivotX, 1.8, 158);
       }
       const b = newBoat(boatKey, startX, 3.0, 180);
@@ -4174,9 +4376,9 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
       return b;
     }
 
-    const startX = -0.14 * Math.pow(wNorm, 1.4);
+    const startX = -0.14 * spow(wNorm, 1.4);
     if (demo === 'split_pivot') {
-      const upwindPivotX = -0.38 * Math.pow(wNorm, 1.6) - 0.10 * (cKn / 0.5);
+      const upwindPivotX = -0.38 * spow(wNorm, 1.6) - 0.10 * (cKn / 0.5);
       return newBoat(boatKey, upwindPivotX, 1.8, -22);
     }
     const b = newBoat(boatKey, startX - (demo === 'wheel_vectored' ? 0.04 : 0), 2.6, -trimBowDeg);
@@ -4185,11 +4387,15 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
     return b;
   }
 
-  function runUncrabbedDrift(boatKey, dockKey, orient, wKn, cKn, obs) {
+  function runUncrabbedDrift(boatKey, dockKey, orient, wKn, cKn, obs, wFrom, cTo, shOn) {
+    const wf = (wFrom === undefined || wFrom === null) ? 270 : wFrom;
+    const ct = (cTo === undefined || cTo === null) ? 90 : cTo;
+    const sh = shOn === undefined ? true : shOn;
+    const eastPush = wKn * (-Math.sin(wf * DEG)) + cKn * Math.sin(ct * DEG) * 4;
     let b;
     if (dockKey === 'slip_tight') {
       const isStern = orient === 'stern_in';
-      b = newBoat(boatKey, 0.35, 3.2, isStern ? 180 : 0);
+      b = newBoat(boatKey, eastPush >= 0 ? 0.35 : -0.35, 3.2, isStern ? 180 : 0);
       b.u = (isStern ? -1.35 : 1.45) * KN;
       b.thrust = b.p.engines.map(() => isStern ? -1200 : 1200);
     } else {
@@ -4214,7 +4420,7 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
           inp.lp = 0.28; inp.ls = 0.28;
         }
       }
-      stepBoat(b, inp, envWithSlipShelter(b, 270, wKn, cKn), dt);
+      stepBoat(b, inp, envWithSlipShelter(b, wf, wKn, cKn, ct, sh), dt);
       const h = resolveHullCollision(b, obs);
       if (h) {
         if (!hit) {
@@ -4304,6 +4510,222 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
     card.classList.add('matrix-flash');
   }
 
+  // Shared Pitch-Deck Custom Environment State (360° Wind FROM & Current SET TOWARD, 0.0–50.0 Knots)
+  const pitchEnv = {
+    windKn: 14.0,
+    windFrom: 270,
+    curKn: 0.2,
+    curTo: 90,
+    shelterOn: true,
+    custom: false
+  };
+
+  function normDeg360(d) {
+    const v = ((parseFloat(d) || 0) % 360 + 360) % 360;
+    return Math.round(v) === 360 ? 0 : v;
+  }
+  function card8(d) {
+    return ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(normDeg360(d) / 45) % 8];
+  }
+  function pitchSliderToCurKn(sv) {
+    const v = clamp(parseFloat(sv) || 0, 0, 1000);
+    return v <= 500 ? Math.round((v / 500) * 6.0 * 10) / 10 : Math.min(50, Math.round((6.0 + 44.0 * Math.pow((v - 500) / 500, 1.65)) * 10) / 10);
+  }
+  function pitchCurKnToSlider(kn) {
+    const k = clamp(parseFloat(kn) || 0, 0, 50);
+    return k <= 6.0 ? Math.round((k / 6.0) * 500) : Math.round(500 + Math.pow((k - 6.0) / 44.0, 1 / 1.65) * 500);
+  }
+
+  function syncPitchEnvUI() {
+    const wDegStr = String(Math.round(pitchEnv.windFrom)).padStart(3, '0');
+    const cDegStr = String(Math.round(pitchEnv.curTo)).padStart(3, '0');
+    const wCard = card8(pitchEnv.windFrom);
+    const wPush = card8(pitchEnv.windFrom + 180);
+    const cCard = card8(pitchEnv.curTo);
+
+    document.getElementById('pitchWindSpeedRange').value = pitchEnv.windKn;
+    document.getElementById('pitchWindSpeedNum').value = pitchEnv.windKn.toFixed(1);
+    document.getElementById('pitchWindDirRange').value = Math.round(pitchEnv.windFrom);
+    document.getElementById('pitchWindDirNum').value = Math.round(pitchEnv.windFrom);
+
+    document.getElementById('pitchCurSpeedRange').value = pitchCurKnToSlider(pitchEnv.curKn);
+    document.getElementById('pitchCurSpeedNum').value = pitchEnv.curKn.toFixed(1);
+    document.getElementById('pitchCurDirRange').value = Math.round(pitchEnv.curTo);
+    document.getElementById('pitchCurDirNum').value = Math.round(pitchEnv.curTo);
+    document.getElementById('pitchEnvShelterChk').checked = pitchEnv.shelterOn;
+
+    document.getElementById('pitchWindBadge').textContent = `${pitchEnv.windKn.toFixed(1)} kt @ ${wDegStr}° (${wCard})`;
+    document.getElementById('pitchCurBadge').textContent = `${pitchEnv.curKn.toFixed(1)} kt → ${cDegStr}° (${cCard})`;
+    document.getElementById('pitchCompassWindNote').textContent = `${wDegStr}° ${wCard}→${wPush}`;
+    document.getElementById('pitchCompassCurNote').textContent = `→${cDegStr}° ${cCard}`;
+
+    document.getElementById('s4WindRange').value = pitchEnv.windKn;
+    document.getElementById('s4WindLbl').textContent = `${pitchEnv.windKn.toFixed(1)} kt @ ${wDegStr}° ${wCard}`;
+    const s4CurEl = document.getElementById('s4CurLbl');
+    if (s4CurEl) s4CurEl.textContent = `${pitchEnv.curKn.toFixed(1)} kt → ${cDegStr}° ${cCard}`;
+
+    const s2CustomBadge = document.getElementById('s2CustomEnvBadge');
+    if (s2CustomBadge) {
+      s2CustomBadge.textContent = pitchEnv.custom
+        ? `🔒 ${pitchEnv.windKn.toFixed(0)}kt@${wDegStr}° · ${pitchEnv.curKn.toFixed(1)}kt→${cDegStr}°`
+        : '360° · 0–50 kt ⚙';
+    }
+    drawPitchCompassRose();
+  }
+
+  function drawPitchCompassRose() {
+    const cv = document.getElementById('pitchEnvCompassCanvas');
+    if (!cv) return;
+    const c = cv.getContext('2d');
+    const w = cv.width, h = cv.height, cx = w / 2, cy = h / 2, outerR = 70, innerR = 49;
+    c.clearRect(0, 0, w, h);
+
+    c.strokeStyle = 'rgba(214,224,234,0.22)';
+    c.lineWidth = 1.2;
+    c.beginPath(); c.arc(cx, cy, outerR, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = 'rgba(100,160,188,0.18)';
+    c.beginPath(); c.arc(cx, cy, innerR, 0, Math.PI * 2); c.stroke();
+
+    for (let d = 0; d < 360; d += 15) {
+      const r = d * DEG, sx = Math.sin(r), sy = -Math.cos(r);
+      const r0 = d % 90 === 0 ? outerR - 7 : outerR - 3.5;
+      c.strokeStyle = d % 90 === 0 ? 'rgba(240,238,233,0.65)' : 'rgba(214,224,234,0.22)';
+      c.beginPath(); c.moveTo(cx + sx * r0, cy + sy * r0); c.lineTo(cx + sx * outerR, cy + sy * outerR); c.stroke();
+    }
+    c.font = '700 10px JetBrains Mono, monospace';
+    c.textAlign = 'center';
+    c.fillStyle = '#f0eee9'; c.fillText('N', cx, cy - outerR - 6);
+    c.fillStyle = '#8f9cad';
+    c.fillText('E', cx + outerR + 9, cy + 3.5);
+    c.fillText('S', cx, cy + outerR + 13);
+    c.fillText('W', cx - outerR - 9, cy + 3.5);
+
+    const wRad = pitchEnv.windFrom * DEG, wUx = Math.sin(wRad), wUy = -Math.cos(wRad);
+    const wHx = cx + wUx * outerR, wHy = cy + wUy * outerR;
+    if (pitchEnv.windKn > 0.05) {
+      const frac = Math.min(1, 0.30 + (pitchEnv.windKn / 50) * 0.70);
+      drawArrow(c, wHx, wHy, wHx - wUx * (outerR - 12) * frac, wHy - wUy * (outerR - 12) * frac, '#c9a063', 2.8, 7.5);
+    }
+    c.fillStyle = '#c9a063'; c.strokeStyle = '#0c141c'; c.lineWidth = 2;
+    c.beginPath(); c.arc(wHx, wHy, 7, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = '#0c141c'; c.font = '800 8px JetBrains Mono, monospace'; c.fillText('W', wHx, wHy + 3);
+
+    const cRad = pitchEnv.curTo * DEG, cUx = Math.sin(cRad), cUy = -Math.cos(cRad);
+    const cHx = cx + cUx * innerR, cHy = cy + cUy * innerR;
+    if (pitchEnv.curKn > 0.02) {
+      drawArrow(c, cx + cUx * 8, cy + cUy * 8, cHx, cHy, '#64a0bc', 2.8, 7.5);
+    }
+    c.fillStyle = '#64a0bc'; c.strokeStyle = '#0c141c'; c.lineWidth = 2;
+    c.beginPath(); c.arc(cHx, cHy, 6.8, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = '#0c141c'; c.font = '800 8px JetBrains Mono, monospace'; c.fillText('C', cHx, cHy + 3);
+  }
+
+  window.openPitchEnvModal = function (sourceSlide) {
+    const modal = document.getElementById('pitchEnvModal');
+    if (!modal) return;
+    if (!pitchEnv.custom && sourceSlide === 's2') {
+      const envSpec = { calm: [0, 0], beam15: [15, 0.3], gust18: [18, 0.5] };
+      const [wk, ck] = envSpec[s2State.env] || [15, 0.3];
+      pitchEnv.windKn = wk; pitchEnv.windFrom = 270; pitchEnv.curKn = ck; pitchEnv.curTo = 90;
+    }
+    modal.style.display = 'block';
+    syncPitchEnvUI();
+  };
+
+  window.setPitchWind = function (kn, deg) {
+    if (kn !== null && kn !== undefined && kn !== '') pitchEnv.windKn = clamp(parseFloat(kn) || 0, 0, 50);
+    if (deg !== null && deg !== undefined && deg !== '') {
+      const d = parseFloat(deg);
+      pitchEnv.windFrom = d === 360 ? 360 : normDeg360(d);
+    }
+    pitchEnv.custom = true;
+    syncPitchEnvUI();
+    if (currentSlide === 'slide2') { s2AnimT = 0.04; drawSlide2Blueprint(); }
+  };
+
+  window.setPitchCurrent = function (kn, deg) {
+    if (kn !== null && kn !== undefined && kn !== '') pitchEnv.curKn = clamp(parseFloat(kn) || 0, 0, 50);
+    if (deg !== null && deg !== undefined && deg !== '') {
+      const d = parseFloat(deg);
+      pitchEnv.curTo = d === 360 ? 360 : normDeg360(d);
+    }
+    pitchEnv.custom = true;
+    syncPitchEnvUI();
+    if (currentSlide === 'slide2') { s2AnimT = 0.04; drawSlide2Blueprint(); }
+  };
+
+  (function bindPitchEnvModalEvents() {
+    document.getElementById('pitchEnvCloseBtn').addEventListener('click', () => {
+      document.getElementById('pitchEnvModal').style.display = 'none';
+    });
+    document.getElementById('pitchEnvResetDefaultBtn').addEventListener('click', () => {
+      pitchEnv.custom = false;
+      const envSpec = { calm: [0, 0], beam15: [15, 0.3], gust18: [18, 0.5] };
+      const [wk, ck] = envSpec[s2State.env] || [14, 0.2];
+      pitchEnv.windKn = currentSlide === 'slide4' ? 14 : wk;
+      pitchEnv.windFrom = 270;
+      pitchEnv.curKn = currentSlide === 'slide4' ? 0.2 : ck;
+      pitchEnv.curTo = 90;
+      pitchEnv.shelterOn = true;
+      syncPitchEnvUI();
+      if (currentSlide === 'slide2') drawSlide2Blueprint();
+    });
+    document.getElementById('pitchWindSpeedRange').addEventListener('input', (e) => window.setPitchWind(e.target.value, null));
+    document.getElementById('pitchWindSpeedNum').addEventListener('change', (e) => window.setPitchWind(e.target.value, null));
+    document.getElementById('pitchWindDirRange').addEventListener('input', (e) => window.setPitchWind(null, e.target.value));
+    document.getElementById('pitchWindDirNum').addEventListener('change', (e) => window.setPitchWind(null, e.target.value));
+    document.getElementById('pitchCurSpeedRange').addEventListener('input', (e) => window.setPitchCurrent(pitchSliderToCurKn(e.target.value), null));
+    document.getElementById('pitchCurSpeedNum').addEventListener('change', (e) => window.setPitchCurrent(e.target.value, null));
+    document.getElementById('pitchCurDirRange').addEventListener('input', (e) => window.setPitchCurrent(null, e.target.value));
+    document.getElementById('pitchCurDirNum').addEventListener('change', (e) => window.setPitchCurrent(null, e.target.value));
+    document.getElementById('pitchEnvShelterChk').addEventListener('change', (e) => {
+      pitchEnv.shelterOn = e.target.checked;
+      pitchEnv.custom = true;
+      syncPitchEnvUI();
+      if (currentSlide === 'slide2') drawSlide2Blueprint();
+    });
+
+    const cv = document.getElementById('pitchEnvCompassCanvas');
+    let dragTarget = null;
+    const onPtr = (e, start) => {
+      const rect = cv.getBoundingClientRect();
+      const px = (e.clientX - rect.left) * (cv.width / Math.max(1, rect.width));
+      const py = (e.clientY - rect.top) * (cv.height / Math.max(1, rect.height));
+      const cx = cv.width / 2, cy = cv.height / 2, dx = px - cx, dy = py - cy;
+      if (Math.hypot(dx, dy) < 6) return;
+      if (start) {
+        const dW = Math.hypot(px - (cx + Math.sin(pitchEnv.windFrom * DEG) * 70), py - (cy - Math.cos(pitchEnv.windFrom * DEG) * 70));
+        const dC = Math.hypot(px - (cx + Math.sin(pitchEnv.curTo * DEG) * 49), py - (cy - Math.cos(pitchEnv.curTo * DEG) * 49));
+        dragTarget = (dC < 18 && dC <= dW) ? 'cur' : (dW < 18 ? 'wind' : (Math.hypot(dx, dy) < 59 ? 'cur' : 'wind'));
+      }
+      const deg = Math.round(normDeg360(Math.atan2(dx, -dy) * RAD));
+      if (dragTarget === 'cur') window.setPitchCurrent(null, deg);
+      else if (dragTarget === 'wind') window.setPitchWind(null, deg);
+    };
+    cv.addEventListener('mousedown', (e) => onPtr(e, true));
+    window.addEventListener('mousemove', (e) => { if (dragTarget) onPtr(e, false); });
+    window.addEventListener('mouseup', () => { dragTarget = null; });
+
+    const hdr = document.getElementById('pitchEnvDragHdr');
+    const modal = document.getElementById('pitchEnvModal');
+    let mDrag = false, sx = 0, sy = 0, ox = 0, oy = 0;
+    hdr.addEventListener('mousedown', (e) => {
+      if (e.target.tagName === 'BUTTON') return;
+      mDrag = true;
+      const r = modal.getBoundingClientRect();
+      modal.style.transform = 'none';
+      ox = r.left; oy = r.top;
+      modal.style.left = ox + 'px'; modal.style.top = oy + 'px';
+      sx = e.clientX; sy = e.clientY;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!mDrag) return;
+      modal.style.left = Math.max(8, ox + e.clientX - sx) + 'px';
+      modal.style.top = Math.max(8, oy + e.clientY - sy) + 'px';
+    });
+    window.addEventListener('mouseup', () => { mDrag = false; });
+  })();
+
   function bindChoiceGroup(groupId, key) {
     const container = document.getElementById(groupId);
     if (!container) return;
@@ -4313,6 +4735,13 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
         container.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         s2State[key] = btn.dataset.val;
+        if (key === 'env') {
+          pitchEnv.custom = false;
+          const envSpec = { calm: [0, 0], beam15: [15, 0.3], gust18: [18, 0.5] };
+          const [wk, ck] = envSpec[s2State.env] || [15, 0.3];
+          pitchEnv.windKn = wk; pitchEnv.windFrom = 270; pitchEnv.curKn = ck; pitchEnv.curTo = 90;
+          syncPitchEnvUI();
+        }
         if (key === 'dock') {
           syncSlide2OrientUI();
         }
@@ -4341,7 +4770,7 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
     if (boat && BOATS[boat]) s2State.boat = boat;
     if (dock && DOCKS[dock]) s2State.dock = dock;
     if (orient) s2State.orient = orient;
-    if (env) s2State.env = env;
+    if (env) { s2State.env = env; pitchEnv.custom = false; }
     if (mode) s2State.mode = mode;
     syncSlide2OrientUI();
     const syncGrp = (gid, val) => {
@@ -4415,17 +4844,25 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
   }
 
   function simulateSlide2Preview(st) {
-    const key = `${st.boat}|${st.dock}|${st.orient}|${st.env}`;
+    const envSpec = { calm: [0, 0], beam15: [15, 0.3], gust18: [18, 0.5] };
+    const [pW, pC] = envSpec[st.env] || [15, 0.3];
+    const wKn = pitchEnv.custom ? pitchEnv.windKn : pW;
+    const wFrom = pitchEnv.custom ? pitchEnv.windFrom : 270;
+    const cKn = pitchEnv.custom ? pitchEnv.curKn : pC;
+    const cTo = pitchEnv.custom ? pitchEnv.curTo : 90;
+    const shOn = pitchEnv.custom ? pitchEnv.shelterOn : true;
+
+    const key = `${st.boat}|${st.dock}|${st.orient}|${wKn.toFixed(1)}|${Math.round(wFrom)}|${cKn.toFixed(1)}|${Math.round(cTo)}|${shOn ? 1 : 0}`;
     if (s2SimCache[key]) return s2SimCache[key];
 
-    const envSpec = { calm: [0, 0], beam15: [15, 0.3], gust18: [18, 0.5] };
-    const [wKn, cKn] = envSpec[st.env] || [15, 0.3];
+    const wEastKn = wKn * (-Math.sin(wFrom * DEG));
+    const cEastKn = cKn * Math.sin(cTo * DEG);
     const obs = getDockObstacles(st.dock, { includeNeighbors: true });
-    const s2Demo = (st.dock === 'slip_tight' && st.orient === 'stern_in' && (st.boat === 's358' || (st.boat === 'pilot38' && wKn === 0)))
+    const s2Demo = (st.dock === 'slip_tight' && st.orient === 'stern_in' && (st.boat === 's358' || (st.boat === 'pilot38' && wKn === 0 && cKn === 0)))
       ? 'split_pivot'
       : (st.dock === 'slip_tight' && st.orient === 'bow_in' && st.boat !== 'io25' ? 'wheel_vectored' : 'joint_crab');
 
-    const b = makeSpawn(st.boat, st.dock, st.orient, wKn, cKn, s2Demo);
+    const b = makeSpawn(st.boat, st.dock, st.orient, wEastKn, cEastKn, s2Demo);
     const pivotPt = s2Demo === 'split_pivot' ? { x: b.x, y: b.y } : null;
     const frames = [];
     const dt = 1 / 50;
@@ -4433,7 +4870,7 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
 
     for (let i = 0; i <= 1000; i++) {
       const t = i * dt;
-      const inp = stepUniversalPilot(b, st.orient, st.dock, wKn, cKn, t, s2Demo, dt);
+      const inp = stepUniversalPilot(b, st.orient, st.dock, wEastKn, cEastKn, t, s2Demo, dt);
       if (i % 3 === 0) {
         frames.push({
           t,
@@ -4446,7 +4883,7 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
           inp: { lp: inp.lp, ls: inp.ls, wheel: inp.wheel, thr: inp.thr }
         });
       }
-      stepBoat(b, inp, envWithSlipShelter(b, 270, wKn, cKn), dt);
+      stepBoat(b, inp, envWithSlipShelter(b, wFrom, wKn, cKn, cTo, shOn), dt);
       applyBerthMooringIfDocked(b, st.dock, st.orient);
       resolveHullCollision(b, obs);
       if (b._docked) {
@@ -4465,8 +4902,10 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
       inp: { lp: 0, ls: 0, wheel: 0, thr: 0 }
     });
 
-    const drift = wKn > 0 ? runUncrabbedDrift(st.boat, st.dock, st.orient, wKn, cKn, obs) : null;
+    const drift = (wKn > 0.05 || cKn > 0.05) ? runUncrabbedDrift(st.boat, st.dock, st.orient, wKn, cKn, obs, wFrom, cTo, shOn) : null;
     const res = { frames, drift, obs, pivotPt };
+    const cacheKeys = Object.keys(s2SimCache);
+    if (cacheKeys.length > 48) delete s2SimCache[cacheKeys[0]];
     s2SimCache[key] = res;
     return res;
   }
@@ -4509,11 +4948,25 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
     const crabDeg = Math.round(crabDegBase * windMultiplier);
 
     const envMap = {
-      calm: { windKn: 0, curKn: 0, short: '0 kt Calm', label: '0 kt Calm · 0.0 kt Slack', force: '0 lbf wind load · 0° crab' },
-      beam15: { windKn: 15, curKn: 0.3, short: '15 kt Beam + 0.3 kt', label: '15 kt (17 mph) Beam + 0.3 kt', force: '~' + Math.round(p.Alat * 4.5) + ' lbf wind · ~' + crabDeg + '° windward crab' },
-      gust18: { windKn: 18, curKn: 0.5, short: '18–23 kt Gusts + 0.5 kt', label: '18–23 kt Gusts + 0.5 kt Set', force: '~' + Math.round(p.Alat * 6.8) + ' lbf peak gust · ~' + crabDeg + '° ferry angle' }
+      calm: { windKn: 0, windFrom: 270, curKn: 0, curTo: 90, short: '0 kt Calm', label: '0 kt Calm · 0.0 kt Slack', force: '0 lbf wind load · 0° crab' },
+      beam15: { windKn: 15, windFrom: 270, curKn: 0.3, curTo: 90, short: '15 kt Beam + 0.3 kt', label: '15 kt (17 mph) Beam + 0.3 kt', force: '~' + Math.round(p.Alat * 4.5) + ' lbf wind · ~' + crabDeg + '° windward crab' },
+      gust18: { windKn: 18, windFrom: 270, curKn: 0.5, curTo: 90, short: '18–23 kt Gusts + 0.5 kt', label: '18–23 kt Gusts + 0.5 kt Set', force: '~' + Math.round(p.Alat * 6.8) + ' lbf peak gust · ~' + crabDeg + '° ferry angle' }
     };
-    const eInfo = envMap[s2State.env];
+    let eInfo = envMap[s2State.env];
+    if (pitchEnv.custom) {
+      const wD = String(Math.round(pitchEnv.windFrom)).padStart(3, '0');
+      const cD = String(Math.round(pitchEnv.curTo)).padStart(3, '0');
+      const wLbf = Math.round(0.5 * 1.225 * Math.pow(pitchEnv.windKn * KN, 2) * p.Alat * 0.85 * 0.2248);
+      eInfo = {
+        windKn: pitchEnv.windKn,
+        windFrom: pitchEnv.windFrom,
+        curKn: pitchEnv.curKn,
+        curTo: pitchEnv.curTo,
+        short: `${pitchEnv.windKn.toFixed(0)}kt@${wD}° · ${pitchEnv.curKn.toFixed(1)}kt→${cD}°`,
+        label: `${pitchEnv.windKn.toFixed(1)} kt @ ${wD}° ${card8(pitchEnv.windFrom)} + ${pitchEnv.curKn.toFixed(1)} kt → ${cD}° ${card8(pitchEnv.curTo)}`,
+        force: `~${wLbf.toLocaleString()} lbf aero · ${pitchEnv.shelterOn ? 'Marina Shelter + Shear' : 'Uniform Open Water'}`
+      };
+    }
 
     const modeNames = {
       captain: ['Trained Captain', 'Live 1-on-1 coaching + pause/reset'],
@@ -4553,33 +5006,45 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
     }
 
     // 1. Calm Harbor Water Background + Whisper-Quiet Grid
-    ctx.fillStyle = s2State.env === 'gust18' ? PALETTE.waterGust : (s2State.env === 'beam15' ? PALETTE.waterBreeze : PALETTE.waterCalm);
+    ctx.fillStyle = (eInfo.windKn > 17 || eInfo.curKn > 1.5) ? PALETTE.waterGust : (eInfo.windKn > 0 || eInfo.curKn > 0 ? PALETTE.waterBreeze : PALETTE.waterCalm);
     ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = PALETTE.grid;
     ctx.lineWidth = 1;
     for (let x = 0; x < W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
     for (let y = 0; y < H; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
 
-    // 2. Dynamic Environmental Layer
-    if (eInfo.windKn > 0) {
-      const isGust = s2State.env === 'gust18';
-      const wCol = isGust ? 'rgba(204, 111, 104, 0.44)' : 'rgba(201, 160, 99, 0.36)';
-      const streakCount = isGust ? 8 : 5;
-      for (let i = 0; i < streakCount; i++) {
-        const wy = 46 + i * (isGust ? 36 : 56);
-        const shift = ((s2WavePhase * (isGust ? 95 : 55)) + i * 130) % (W - 300);
-        const wx = 275 + shift;
-        drawArrow(ctx, wx, wy, wx + (isGust ? 62 : 44), wy, wCol, isGust ? 1.9 : 1.5, 7);
+    // 2. Dynamic 360° Environmental Layer (Wind FROM & Current SET TOWARD)
+    if (eInfo.windKn > 0.05 || eInfo.curKn > 0.05) {
+      if (eInfo.windKn > 0.05) {
+        const isGust = eInfo.windKn >= 18;
+        const wCol = isGust ? 'rgba(204, 111, 104, 0.44)' : 'rgba(201, 160, 99, 0.38)';
+        const wPush = (eInfo.windFrom + 180) * DEG;
+        const wdx = Math.sin(wPush), wdy = -Math.cos(wPush);
+        const wLen = Math.min(64, 34 + eInfo.windKn * 1.1);
+        const streakCount = isGust ? 7 : 5;
+        for (let i = 0; i < streakCount; i++) {
+          const bx = 310 + (i % 4) * 195;
+          const by = 52 + Math.floor(i / 4) * 110 + (i % 2) * 32;
+          const shift = ((s2WavePhase * (36 + eInfo.windKn * 2.2) + i * 31) % 64) - 32;
+          drawArrow(ctx, bx + wdx * shift, by + wdy * shift, bx + wdx * (shift + wLen), by + wdy * (shift + wLen), wCol, isGust ? 1.9 : 1.5, 7);
+        }
       }
-      const cCol = 'rgba(100, 160, 188, 0.42)';
-      for (let k = 0; k < 4; k++) {
-        const cxArr = 300 + k * 210 + ((s2WavePhase * (isGust ? 40 : 22)) % 90);
-        drawArrow(ctx, cxArr, H - 18, cxArr + (isGust ? 50 : 34), H - 18, cCol, 1.6, 6);
+      if (eInfo.curKn > 0.02) {
+        const cCol = 'rgba(100, 160, 188, 0.48)';
+        const cRad = eInfo.curTo * DEG;
+        const cdx = Math.sin(cRad), cdy = -Math.cos(cRad);
+        const cLen = Math.min(58, 24 + eInfo.curKn * 7.0);
+        for (let k = 0; k < 5; k++) {
+          const cxArr = 320 + k * 165;
+          const cyArr = H - 24;
+          const shift = ((s2WavePhase * (18 + eInfo.curKn * 16) + k * 23) % 44) - 22;
+          drawArrow(ctx, cxArr + cdx * shift, cyArr + cdy * shift * 0.35, cxArr + cdx * (shift + cLen), cyArr + cdy * (shift * 0.35 + cLen * 0.55), cCol, 1.8, 6.5);
+        }
       }
       ctx.fillStyle = PALETTE.seaSlateText;
       ctx.font = '600 10.5px JetBrains Mono, monospace';
       ctx.textAlign = 'left';
-      ctx.fillText(`FAIRWAY SET: ${eInfo.curKn.toFixed(1)} kt EASTWARD →`, 300, H - 5);
+      ctx.fillText(`WIND: ${eInfo.windKn.toFixed(1)} kt FROM ${String(Math.round(eInfo.windFrom)).padStart(3, '0')}° (${card8(eInfo.windFrom)}) · FAIRWAY CURRENT SET: ${eInfo.curKn.toFixed(1)} kt → ${String(Math.round(eInfo.curTo)).padStart(3, '0')}° (${card8(eInfo.curTo)})`, 290, H - 5);
     } else {
       ctx.fillStyle = PALETTE.muted;
       ctx.font = '600 10.5px JetBrains Mono, monospace';
@@ -4948,9 +5413,15 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
     syncSlide4OrientOptions();
     document.getElementById('s4OrientSel').value = s2State.orient;
     document.getElementById('s4ModeSel').value = s2State.mode;
-    const wMap = { calm: 0, beam15: 15, gust18: 18 };
-    document.getElementById('s4WindRange').value = wMap[s2State.env] ?? 14;
-    document.getElementById('s4WindLbl').textContent = (wMap[s2State.env] ?? 14) + ' kt West';
+    if (!pitchEnv.custom) {
+      const envSpec = { calm: [0, 0], beam15: [15, 0.3], gust18: [18, 0.5] };
+      const [wk, ck] = envSpec[s2State.env] || [14, 0.2];
+      pitchEnv.windKn = wk;
+      pitchEnv.windFrom = 270;
+      pitchEnv.curKn = ck;
+      pitchEnv.curTo = 90;
+    }
+    syncPitchEnvUI();
     window.goSlide('slide4');
     resetSlide4Helm();
   });
@@ -5408,13 +5879,14 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
     const bKey = document.getElementById('s4BoatSel').value;
     const orient = document.getElementById('s4OrientSel').value;
     const dockKey = document.getElementById('s4DockSel').value;
-    const windKn = parseFloat(document.getElementById('s4WindRange').value) || 0;
+    const windEastKn = pitchEnv.windKn * (-Math.sin(pitchEnv.windFrom * DEG));
+    const curEastKn = pitchEnv.curKn * Math.sin(pitchEnv.curTo * DEG);
     s4SimTime = 0;
     s4Trail = [];
     s4LastHit = null;
 
-    s4Boat = makeSpawn(bKey, dockKey, orient, windKn, 0.2, s4Demo);
-    const initInp = stepUniversalPilot(s4Boat, orient, dockKey, windKn, 0.2, 0, s4Demo, 1 / 30);
+    s4Boat = makeSpawn(bKey, dockKey, orient, windEastKn, curEastKn, s4Demo);
+    const initInp = stepUniversalPilot(s4Boat, orient, dockKey, windEastKn, curEastKn, 0, s4Demo, 1 / 30);
     Object.assign(s4Inp, initInp);
 
     const meta = s4DemoMeta[s4Demo];
@@ -5459,7 +5931,7 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
   });
 
   document.getElementById('s4WindRange').addEventListener('input', (e) => {
-    document.getElementById('s4WindLbl').textContent = e.target.value + ' kt West';
+    window.setPitchWind(e.target.value, null);
   });
 
   document.getElementById('s4AutoBtn').addEventListener('click', () => {
@@ -5560,7 +6032,13 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
   function stepSlide4Helm() {
     if (currentSlide !== 'slide4') return;
     const dt = 1 / 30;
-    const windKn = parseFloat(document.getElementById('s4WindRange').value) || 0;
+    const windKn = pitchEnv.windKn;
+    const windFrom = pitchEnv.windFrom;
+    const curKn = pitchEnv.curKn;
+    const curTo = pitchEnv.curTo;
+    const shOn = pitchEnv.shelterOn;
+    const windEastKn = windKn * (-Math.sin(windFrom * DEG));
+    const curEastKn = curKn * Math.sin(curTo * DEG);
     const orient = document.getElementById('s4OrientSel').value;
     const dockKey = document.getElementById('s4DockSel').value;
     const obs = getDockObstacles(dockKey, { includeNeighbors: true });
@@ -5571,12 +6049,12 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
         resetSlide4Helm();
         return;
       }
-      const c = stepUniversalPilot(s4Boat, orient, dockKey, windKn, 0.2, s4SimTime, s4Demo, dt);
+      const c = stepUniversalPilot(s4Boat, orient, dockKey, windEastKn, curEastKn, s4SimTime, s4Demo, dt);
       Object.assign(s4Inp, c);
       updateSlide4ControlsUI();
     }
 
-    stepBoat(s4Boat, s4Inp, envWithSlipShelter(s4Boat, 270, windKn, 0.2), dt);
+    stepBoat(s4Boat, s4Inp, envWithSlipShelter(s4Boat, windFrom, windKn, curKn, curTo, shOn), dt);
     if (s4Auto) {
       applyBerthMooringIfDocked(s4Boat, dockKey, orient);
     }
@@ -5599,7 +6077,7 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
     const W = cv.width, H = cv.height;
     ctx.clearRect(0, 0, W, H);
 
-    ctx.fillStyle = PALETTE.waterCalm;
+    ctx.fillStyle = (pitchEnv.windKn > 20 || pitchEnv.curKn > 2.5) ? PALETTE.waterGust : PALETTE.waterCalm;
     ctx.fillRect(0, 0, W, H);
 
     const bKey = document.getElementById('s4BoatSel').value;
@@ -5619,6 +6097,35 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
     ctx.strokeStyle = PALETTE.grid;
     for (let x = 0; x < W; x += 44) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
     for (let y = 0; y < H; y += 44) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+    // 360° Animated Water-Current Drift Streaks & Wind Force Arrows
+    if (pitchEnv.curKn > 0.05) {
+      const cRad = pitchEnv.curTo * DEG;
+      const cdx = Math.sin(cRad), cdy = -Math.cos(cRad);
+      const cSpeedPx = Math.min(180, 18 + pitchEnv.curKn * 22);
+      const lenPx = Math.min(48, 16 + pitchEnv.curKn * 6.5);
+      for (let i = 0; i < 16; i++) {
+        const baseX = ((i * 97 + 40) % (W - 60)) + 30;
+        const baseY = ((i * 53 + 28) % (H - 50)) + 25;
+        const worldYm = yMin + (H - 14 - baseY) / scale;
+        const shAtten = pitchEnv.shelterOn ? (1.0 - 0.82 * clamp((worldYm - 7.2) / 3.6, 0, 1)) : 1.0;
+        if (shAtten < 0.22) continue;
+        const adv = ((s4SimTime * cSpeedPx * shAtten + i * 37) % 90) - 45;
+        const sx = baseX + cdx * adv, sy = baseY + cdy * adv;
+        drawArrow(ctx, sx, sy, sx + cdx * lenPx * shAtten, sy + cdy * lenPx * shAtten, `rgba(100, 160, 188, ${(0.22 + 0.28 * shAtten).toFixed(2)})`, 1.5, 5.5);
+      }
+    }
+    if (pitchEnv.windKn > 0.2) {
+      const wPushRad = (pitchEnv.windFrom + 180) * DEG;
+      const wdx = Math.sin(wPushRad), wdy = -Math.cos(wPushRad);
+      const wLen = Math.min(54, 20 + pitchEnv.windKn * 1.1);
+      for (let k = 0; k < 6; k++) {
+        const bxW = 70 + k * Math.floor((W - 140) / 5);
+        const byW = 34 + (k % 2) * 24;
+        const shift = ((s4SimTime * (28 + pitchEnv.windKn * 2.4) + k * 29) % 56) - 28;
+        drawArrow(ctx, bxW + wdx * shift, byW + wdy * shift, bxW + wdx * (shift + wLen), byW + wdy * (shift + wLen), 'rgba(201, 160, 99, 0.38)', 1.6, 6.5);
+      }
+    }
 
     // Draw exact rigid-body dock obstacles from getDockObstacles(dockKey, { includeNeighbors: true })
     const obs = getDockObstacles(dockKey, { includeNeighbors: true });
@@ -5743,6 +6250,25 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
     }
     ctx.restore();
 
+    // USCG Authority Exceeded / Go-Around Advisory Banner when extreme knots overpower vessel authority
+    const windLim = bKey === 'io25' ? 24 : 30;
+    const curLim = bKey === 'io25' ? 2.5 : 4.2;
+    if (pitchEnv.windKn > windLim || pitchEnv.curKn > curLim) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(42, 16, 18, 0.90)';
+      ctx.strokeStyle = PALETTE.terra;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(12, H - 36, Math.min(W - 24, 520), 26, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f5c2be';
+      ctx.font = '700 10.5px JetBrains Mono, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`⚠ USCG GO-AROUND ADVISORY: ${pitchEnv.windKn.toFixed(1)} kt Wind / ${pitchEnv.curKn.toFixed(1)} kt Current exceeds safe berth authority`, 22, H - 19);
+      ctx.restore();
+    }
+
     // If a physical collision & fulcrum pivot bounce occurred, render expanding shockwave ring, rebound force vector & lbf callout
     if (s4LastHit && (s4SimTime - s4LastHit.time) < 3.8) {
       const age = s4SimTime - s4LastHit.time;
@@ -5780,14 +6306,15 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
       ctx.restore();
     }
 
-    // Update telemetry strip
+    // Update telemetry strip with SOG + STW + Wind/Current summary
     const sogKn = Math.hypot(s4Boat.u, s4Boat.v) / KN;
+    const stwKn = s4Boat.stwKn !== undefined ? s4Boat.stwKn : sogKn;
     const hdg = ((Math.round((s4Boat.psi * RAD) % 360) + 360) % 360).toString().padStart(3, '0');
     const marginM = isSlip
       ? Math.max(0, 2.134 - s4Boat.p.B / 2 - Math.abs(s4Boat.x))
       : Math.max(0, 20.0 - s4Boat.p.B / 2 - s4Boat.y);
     document.getElementById('s4TelemStrip').textContent =
-      `Live Helm Telemetry · SOG: ${sogKn.toFixed(1)} kt (${(sogKn * MPH_PER_KN).toFixed(1)} mph) · HDG: ${hdg}° · Clearance: ${fmtFtIn(marginM)}`;
+      `SOG: ${sogKn.toFixed(1)} kt (${(sogKn * MPH_PER_KN).toFixed(1)} mph) · STW: ${stwKn.toFixed(1)} kt · HDG: ${hdg}° · Clearance: ${fmtFtIn(marginM)} · Env: ${pitchEnv.windKn.toFixed(1)}kt@${String(Math.round(pitchEnv.windFrom)).padStart(3, '0')}° / ${pitchEnv.curKn.toFixed(1)}kt→${String(Math.round(pitchEnv.curTo)).padStart(3, '0')}°`;
   }
 
   setInterval(stepSlide4Helm, 33);
@@ -8145,9 +8672,15 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
     document.getElementById('s4OrientSel').value = s.orient;
     document.getElementById('s4ModeSel').value = chosenMode;
     document.getElementById('s4ModeSel').dispatchEvent(new Event('change'));
-    const wMap = { calm: 0, beam15: 15, gust18: 18 };
-    document.getElementById('s4WindRange').value = wMap[s.env] ?? 14;
-    document.getElementById('s4WindLbl').textContent = (wMap[s.env] ?? 14) + ' kt West';
+    if (!pitchEnv.custom) {
+      const envSpec = { calm: [0, 0], beam15: [15, 0.3], gust18: [18, 0.5] };
+      const [wk, ck] = envSpec[s.env] || [14, 0.2];
+      pitchEnv.windKn = wk;
+      pitchEnv.windFrom = 270;
+      pitchEnv.curKn = ck;
+      pitchEnv.curTo = 90;
+    }
+    syncPitchEnvUI();
     window.goSlide('slide4');
     resetSlide4Helm();
   });
@@ -8217,6 +8750,7 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
   });
 
   // Initial render of all slides
+  syncPitchEnvUI();
   syncSlide2OrientUI();
   syncSlide4OrientOptions();
   drawSlide2Blueprint();

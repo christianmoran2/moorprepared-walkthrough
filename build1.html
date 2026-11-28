@@ -118,11 +118,18 @@
       </div>
 
       <select id="scenarioSelect" onchange="loadScenario(this.value)" class="bg-[#0b1018] text-xs font-semibold text-slate-200 border border-slate-700 rounded-md px-2 py-1.5 focus:outline-none focus:border-sky-400">
-        <option value="CB-01" selected>CB-01: 16-kt Crosswind + 52' Yacht Lee Shadow</option>
+        <option value="CB-01" selected>CB-01: 14-kt Crosswind + 52' Yacht Lee Shadow</option>
         <option value="CB-02">CB-02: Mid-Pivot 22-kt Lake St. Clair Gust Stall</option>
         <option value="CB-03">CB-03: 20-kt Beam Wind HMEX Joystick Saturation</option>
-        <option value="TC-SANDBOX">Calm / Custom Wind Fairway Sandbox (0–25 kt)</option>
+        <option value="CR-01">CR-01: 1.8-kt St. Clair Fairway Current + Slip Shear</option>
+        <option value="CR-02">CR-02: Opposing 16-kt W Wind vs. 2.0-kt W Current</option>
+        <option value="TC-SANDBOX">Sandbox: Custom 360° Wind &amp; Current (0–50 kt)</option>
       </select>
+
+      <button id="btnEnvConfigTop" onclick="toggleEnvConfigWindow()" title="Open Environment Configuration Window — 360° Wind &amp; Current, 0–50 Knots (Shortcut: V)" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-cyan-950/80 hover:bg-cyan-900/80 text-cyan-200 border border-cyan-400/50 font-bold text-xs shadow-sm transition">
+        <span id="topEnvSummaryText" class="mono text-[11px]">💨 14.0kt @ 270° · 🌊 0.0kt → 090°</span>
+        <span class="px-1 py-0.2 rounded bg-cyan-400/20 text-cyan-200 text-[9.5px] font-extrabold uppercase">⚙ Env [V]</span>
+      </button>
 
       <button id="btnAutoCaptain" onclick="toggleAutoCaptain()" title="Watch Virtual Captain execute the fairway approach, turn/pivot &amp; docking (Touch any control to take over manually)" class="flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-emerald-500 text-slate-950 border border-white font-extrabold text-xs shadow-lg shadow-emerald-500/25 transition">
         <span>🤖 Auto-Captain: ON</span>
@@ -147,7 +154,7 @@
     <canvas id="sim3dCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
 
     <!-- LEFT FLOATING HUD: LIVE VESSEL PHYSICS & PILING CLEARANCE TELEMETRY -->
-    <div class="absolute top-3 left-3 w-80 bg-[#0d1520]/90 backdrop-blur-md border border-slate-700/70 rounded-xl p-3 shadow-2xl pointer-events-auto">
+    <div class="absolute top-3 left-3 w-80 bg-[#0d1520]/90 backdrop-blur-md border border-slate-700/70 rounded-xl p-3 shadow-2xl pointer-events-auto max-h-[calc(100%-24px)] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-2">
         <div>
           <div id="hudBoatTitle" class="text-xs font-extrabold text-white tracking-tight">2023 Pursuit S 358 Sport</div>
@@ -157,17 +164,26 @@
       </div>
 
       <!-- Active Maneuver Stage Banner -->
-      <div id="hudPhaseBox" class="mb-2 px-2.5 py-1.5 rounded-lg bg-sky-950/80 border border-sky-400/40 flex items-center justify-between">
-        <span class="text-[9.5px] font-extrabold uppercase tracking-wider text-sky-300">Stage:</span>
-        <span id="hudPhaseText" class="text-[11px] font-bold text-white mono">1. Cruising Marina Fairway (1.8 kt)</span>
+      <div id="hudPhaseBox" class="mb-2 px-2.5 py-1.5 rounded-lg bg-sky-950/80 border border-sky-400/40 flex items-center justify-between gap-1">
+        <span class="text-[9.5px] font-extrabold uppercase tracking-wider text-sky-300 shrink-0">Stage:</span>
+        <span id="hudPhaseText" class="text-[10.5px] font-bold text-white mono truncate">1. Cruising Marina Fairway (1.8 kt)</span>
       </div>
 
-      <!-- Primary Kinematic Readouts -->
+      <!-- USCG Vessel Authority Exceeded / Go-Around Advisory Banner (Shown when extreme Wind/Current overpowers hull) -->
+      <div id="hudAuthorityBanner" class="hidden mb-2 px-2.5 py-1.5 rounded-lg bg-rose-950/90 border border-rose-500/80 text-[10px] text-rose-100 leading-snug shadow-lg">
+        <div class="font-extrabold text-rose-300 uppercase tracking-wider flex items-center justify-between">
+          <span>⚠️ USCG Go-Around Advisory</span>
+          <span id="hudAuthorityPct" class="mono text-rose-200">&gt;100% Authority</span>
+        </div>
+        <div id="hudAuthorityText" class="mt-0.5 text-rose-100/90">Environmental drift exceeds safe station-keeping thrust. Abort approach &amp; wait or choose leeward berth.</div>
+      </div>
+
+      <!-- Primary Kinematic Readouts (SOG + STW, HDG/COG, Yaw/Pivot) -->
       <div class="grid grid-cols-3 gap-1.5 mb-2 text-center">
         <div class="bg-[#090f17] border border-slate-800/90 rounded-lg p-1.5">
-          <div class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Speed (SOG)</div>
+          <div class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">SOG / STW</div>
           <div id="hudSog" class="text-sm font-extrabold mono text-white">0.00 kt</div>
-          <div id="hudSurgeDir" class="text-[9.5px] mono text-slate-400">0.0 ft/s</div>
+          <div id="hudSurgeDir" class="text-[9px] mono text-cyan-300">STW 0.00 kt</div>
         </div>
         <div class="bg-[#090f17] border border-slate-800/90 rounded-lg p-1.5">
           <div class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">HDG vs COG</div>
@@ -207,29 +223,49 @@
         </div>
       </div>
 
-      <!-- Live Wind Shear & Bow/Stern Split Force Monitor (CB-01) -->
+      <!-- Live Wind & Water Current Shear Monitor + Quick Environment Launcher -->
       <div class="bg-[#090f17] border border-slate-800 rounded-lg p-2">
-        <div class="flex items-center justify-between text-[10px] mb-1">
-          <span class="font-bold uppercase tracking-wider text-amber-300">Wind &amp; 52' Yacht Lee Shadow</span>
-          <span id="hudWindBase" class="mono font-bold text-white">16.0 kt @ 270°</span>
-        </div>
-        <div class="grid grid-cols-2 gap-1.5 text-[10px] mono">
-          <div class="bg-slate-900/80 px-2 py-1 rounded border border-slate-800/80">
-            <span class="text-slate-400">Bow Wind:</span>
-            <span id="hudBowWind" class="font-bold text-amber-300 float-right">16.0 kt</span>
+        <div class="flex items-center justify-between text-[10px] mb-1.5">
+          <div class="flex items-center gap-1.5">
+            <span class="font-extrabold uppercase tracking-wider text-cyan-300">Wind &amp; Current</span>
+            <span id="hudEnvCustomBadge" class="hidden px-1.5 py-0.2 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 mono text-[9px] font-bold">🔒 Custom</span>
           </div>
-          <div class="bg-slate-900/80 px-2 py-1 rounded border border-slate-800/80">
-            <span class="text-slate-400">Stern Wind:</span>
-            <span id="hudSternWind" class="font-bold text-sky-300 float-right">16.0 kt</span>
+          <div class="flex items-center gap-1">
+            <button onclick="triggerInstantGust()" title="Trigger 9-second thermal wind gust" class="px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 text-[9.5px] font-bold">
+              +Gust
+            </button>
+            <button onclick="toggleEnvConfigWindow()" class="px-2 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/50 text-[9.5px] font-extrabold">
+              ⚙ Configure
+            </button>
           </div>
         </div>
-        <div class="flex items-center gap-2 mt-1.5">
-          <span class="text-[10px] text-slate-400">Ambient Wind:</span>
-          <input id="windSpeedSlider" type="range" min="0" max="25" step="0.5" value="16" oninput="setManualWindSpeed(this.value)" class="helm-slider flex-1" />
-          <button onclick="triggerInstantGust()" class="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 text-[10px] font-bold">
-            +22kt Gust
-          </button>
+
+        <!-- Wind Row (Blowing FROM) -->
+        <div class="bg-slate-900/80 px-2 py-1 rounded border border-slate-800/90 mb-1 text-[10px] mono">
+          <div class="flex items-center justify-between">
+            <span class="text-amber-300 font-bold">💨 Wind (FROM):</span>
+            <span id="hudWindBase" class="font-extrabold text-white">14.0 kt @ 270° W</span>
+          </div>
+          <div class="flex items-center justify-between text-[9.5px] text-slate-400 mt-0.5">
+            <span>Bow: <strong id="hudBowWind" class="text-amber-300">14.0 kt</strong></span>
+            <span>Stern: <strong id="hudSternWind" class="text-sky-300">14.0 kt</strong></span>
+          </div>
         </div>
+
+        <!-- Current Row (Setting TOWARD) -->
+        <div class="bg-slate-900/80 px-2 py-1 rounded border border-slate-800/90 text-[10px] mono">
+          <div class="flex items-center justify-between">
+            <span class="text-cyan-300 font-bold">🌊 Current (SET):</span>
+            <span id="hudCurrentBase" class="font-extrabold text-white">0.0 kt → 090° E</span>
+          </div>
+          <div class="flex items-center justify-between text-[9.5px] text-slate-400 mt-0.5">
+            <span>Bow: <strong id="hudBowCurrent" class="text-cyan-300">0.0 kt</strong></span>
+            <span>Stern: <strong id="hudSternCurrent" class="text-teal-300">0.0 kt</strong></span>
+          </div>
+        </div>
+
+        <!-- Legacy hidden slider kept for automated test harness compatibility -->
+        <input id="windSpeedSlider" type="range" min="0" max="50" step="0.1" value="14" oninput="setManualWindSpeed(this.value)" class="hidden" />
       </div>
 
       <!-- Hull Trait & Captain's Coaching Callout -->
@@ -285,7 +321,7 @@
           </label>
           <label class="flex items-center gap-1.5 bg-slate-900/70 px-2 py-1 rounded border border-slate-800 cursor-pointer">
             <input type="checkbox" id="ovWindShadow" checked onchange="syncOverlays()" class="accent-amber-400" />
-            <span>Wind-Shadow Lee</span>
+            <span>Wind &amp; Current Shear</span>
           </label>
           <label class="flex items-center gap-1.5 bg-slate-900/70 px-2 py-1 rounded border border-slate-800 cursor-pointer">
             <input type="checkbox" id="ovGhostTrack" checked onchange="syncOverlays()" class="accent-purple-400" />
@@ -308,6 +344,206 @@
             <button onclick="triggerGolfSimRewind(15)" class="flex-1 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-[10px] font-extrabold text-amber-200 border border-amber-400/40">⏪ -15s Full</button>
             <button onclick="togglePauseSim()" id="btnPauseSim" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-white border border-slate-700">⏸ Pause</button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =======================================================================
+         FLOATING DRAGGABLE ENVIRONMENT CONFIGURATION WINDOW (WIND & CURRENT)
+         360° True Nautical Compass Rose + 0–50 Knot Precision Controls
+         ======================================================================= -->
+    <div id="envConfigWindow" class="hidden absolute top-14 left-1/2 -translate-x-1/2 w-[720px] max-w-[96vw] max-h-[calc(100%-32px)] overflow-y-auto bg-[#0c1420]/95 backdrop-blur-xl border border-cyan-400/40 rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.85)] z-30 pointer-events-auto">
+      <!-- Draggable Title Bar -->
+      <div id="envWindowDragBar" class="flex items-center justify-between px-4 py-2.5 bg-[#111b2a] border-b border-slate-800 rounded-t-2xl cursor-move">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-[10px] font-extrabold mono uppercase">360° · 0–50 kt</span>
+          <h2 class="text-xs sm:text-sm font-extrabold text-white tracking-tight">Environment Configuration — Wind &amp; Water Current</h2>
+          <span id="envModalLockBadge" class="hidden px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[9.5px] mono font-bold">🔒 Locked Across Resets</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="resetEnvToScenarioDefault()" title="Restore default Wind &amp; Current for the selected Scenario" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[10px] font-bold">
+            ↺ Scenario Default
+          </button>
+          <button onclick="toggleEnvConfigWindow(false)" title="Close window (Shortcut: V)" class="w-6 h-6 rounded-md bg-slate-800 hover:bg-rose-600/80 text-slate-300 hover:text-white border border-slate-700 flex items-center justify-center text-xs font-extrabold transition">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Body: Left Interactive 360° Compass Rose + Right Dual Wind & Current Panels -->
+      <div class="p-3.5 grid grid-cols-12 gap-3 items-stretch">
+
+        <!-- LEFT COLUMN (4 cols): Interactive 360° Nautical Vector Compass Rose -->
+        <div class="col-span-12 md:col-span-4 bg-[#080e17] border border-slate-800 rounded-xl p-2.5 flex flex-col items-center justify-between">
+          <div class="w-full flex items-center justify-between text-[10px] mb-1">
+            <span class="font-extrabold uppercase tracking-wider text-slate-300">360° Force Compass</span>
+            <span class="mono text-[9.5px] text-slate-400">Drag handles</span>
+          </div>
+
+          <canvas id="envCompassCanvas" width="196" height="196" class="cursor-pointer rounded-full bg-[#060b12] border border-slate-800/90 shadow-inner"></canvas>
+
+          <!-- Unmistakable Nautical Convention Legend -->
+          <div class="w-full mt-2 space-y-1 text-[9.5px] leading-tight">
+            <div class="flex items-center justify-between px-2 py-1 rounded bg-amber-950/35 border border-amber-500/30">
+              <span class="text-amber-300 font-bold">💨 Wind = FROM</span>
+              <span id="compassWindPushNote" class="mono text-amber-100">270° W → pushes E</span>
+            </div>
+            <div class="flex items-center justify-between px-2 py-1 rounded bg-cyan-950/35 border border-cyan-500/30">
+              <span class="text-cyan-300 font-bold">🌊 Current = SET</span>
+              <span id="compassCurPushNote" class="mono text-cyan-100">→ 090° E (flows E)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN (8 cols): Full Wind (0-50 kt, 0-360°) & Current (0-50 kt, 0-360°) Controls -->
+        <div class="col-span-12 md:col-span-8 flex flex-col gap-2.5">
+
+          <!-- 1. WIND CONFIGURATION CARD (0-360° Blowing FROM, 0.0-50.0 Knots) -->
+          <div class="bg-[#09101a] border border-amber-500/35 rounded-xl p-2.5">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b]"></span>
+                <span class="text-xs font-extrabold text-amber-300 uppercase tracking-wider">1. Wind (Blowing FROM)</span>
+              </div>
+              <span id="envWindSummaryBadge" class="text-xs font-extrabold mono text-white bg-amber-500/15 border border-amber-400/40 px-2 py-0.5 rounded">14.0 kt @ 270° (W)</span>
+            </div>
+
+            <!-- Wind Speed: 0.0 to 50.0 Knots -->
+            <div class="mb-2">
+              <div class="flex items-center justify-between text-[10px] text-slate-300 mb-1">
+                <span class="font-semibold">Wind Speed (<span class="mono text-amber-300">0.0 – 50.0 kt</span>)</span>
+                <div class="flex items-center gap-1">
+                  <button onclick="stepWindSpeed(-1)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] mono font-bold text-slate-200">-1</button>
+                  <input id="envWindSpeedInput" type="number" min="0" max="50" step="0.1" value="14.0" onchange="setCustomWind(this.value, null)" class="w-16 bg-[#05090f] border border-slate-700 focus:border-amber-400 rounded px-1.5 py-0.5 text-right text-xs mono font-extrabold text-amber-200 focus:outline-none" />
+                  <span class="text-[10px] mono text-slate-400">kt</span>
+                  <button onclick="stepWindSpeed(1)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] mono font-bold text-slate-200">+1</button>
+                </div>
+              </div>
+              <input id="envWindSpeedSlider" type="range" min="0" max="50" step="0.1" value="14" oninput="setCustomWind(this.value, null)" class="helm-slider w-full" />
+              <div class="grid grid-cols-6 gap-1 mt-1">
+                <button onclick="setCustomWind(0, null)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-slate-300">0 Calm</button>
+                <button onclick="setCustomWind(8, null)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-slate-300">8 Light</button>
+                <button onclick="setCustomWind(14, null)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-amber-200">14 Mod</button>
+                <button onclick="setCustomWind(22, null)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-amber-300">22 Fresh</button>
+                <button onclick="setCustomWind(35, null)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-rose-300">35 Gale</button>
+                <button onclick="setCustomWind(50, null)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-rose-400 font-bold">50 Storm</button>
+              </div>
+            </div>
+
+            <!-- Wind Direction: 0° to 360° (FROM) -->
+            <div class="pt-1.5 border-t border-slate-800/80">
+              <div class="flex items-center justify-between text-[10px] text-slate-300 mb-1">
+                <span class="font-semibold">Wind Direction (<span class="mono text-amber-300">0° – 360° FROM</span>)</span>
+                <div class="flex items-center gap-1">
+                  <button onclick="stepWindDir(-15)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] mono font-bold text-slate-200">-15°</button>
+                  <input id="envWindDirInput" type="number" min="0" max="360" step="1" value="270" onchange="setCustomWind(null, this.value)" class="w-16 bg-[#05090f] border border-slate-700 focus:border-amber-400 rounded px-1.5 py-0.5 text-right text-xs mono font-extrabold text-amber-200 focus:outline-none" />
+                  <span class="text-[10px] mono text-slate-400">°</span>
+                  <button onclick="stepWindDir(15)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] mono font-bold text-slate-200">+15°</button>
+                </div>
+              </div>
+              <input id="envWindDirSlider" type="range" min="0" max="360" step="1" value="270" oninput="setCustomWind(null, this.value)" class="helm-slider w-full" />
+              <div class="grid grid-cols-8 gap-1 mt-1">
+                <button onclick="setCustomWind(null, 0)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-slate-300">N 000°</button>
+                <button onclick="setCustomWind(null, 45)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-slate-300">NE</button>
+                <button onclick="setCustomWind(null, 90)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-slate-300">E 090°</button>
+                <button onclick="setCustomWind(null, 135)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-slate-300">SE</button>
+                <button onclick="setCustomWind(null, 180)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-slate-300">S 180°</button>
+                <button onclick="setCustomWind(null, 225)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-slate-300">SW</button>
+                <button onclick="setCustomWind(null, 270)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-amber-300 font-bold">W 270°</button>
+                <button onclick="setCustomWind(null, 315)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-slate-300">NW</button>
+              </div>
+              <div class="flex items-center justify-between mt-1.5 pt-1.5 border-t border-slate-800/60 text-[10px]">
+                <label class="flex items-center gap-1.5 text-slate-300 cursor-pointer">
+                  <input type="checkbox" id="envStochasticGusts" onchange="setStochasticGusts(this.checked)" class="accent-amber-400" />
+                  <span>Natural Lake Gusts &amp; Veer (±16%)</span>
+                </label>
+                <button onclick="triggerInstantGust()" class="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 font-bold text-[10px]">
+                  🌬️ Trigger +10kt Gust (9s)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. WATER CURRENT CONFIGURATION CARD (0-360° Setting TOWARD, 0.0-50.0 Knots w/ Fine 0-6 kt Precision) -->
+          <div class="bg-[#09101a] border border-cyan-500/35 rounded-xl p-2.5">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"></span>
+                <span class="text-xs font-extrabold text-cyan-300 uppercase tracking-wider">2. Water Current (Setting TOWARD)</span>
+              </div>
+              <span id="envCurSummaryBadge" class="text-xs font-extrabold mono text-white bg-cyan-500/15 border border-cyan-400/40 px-2 py-0.5 rounded">0.0 kt → 090° (E)</span>
+            </div>
+
+            <!-- Current Speed: Non-Linear Precision Slider (0-6 kt fine lower half, 6-50 kt upper half) + Exact Numeric Input -->
+            <div class="mb-2">
+              <div class="flex items-center justify-between text-[10px] text-slate-300 mb-1">
+                <span class="font-semibold">Current Drift Speed (<span class="mono text-cyan-300">0.0 – 50.0 kt</span> · <span class="text-slate-400">fine 0.1-kt scale 0–6 kt</span>)</span>
+                <div class="flex items-center gap-1">
+                  <button onclick="stepCurrentSpeed(-0.2)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] mono font-bold text-slate-200">-0.2</button>
+                  <input id="envCurSpeedInput" type="number" min="0" max="50" step="0.1" value="0.0" onchange="setCustomCurrent(this.value, null)" class="w-16 bg-[#05090f] border border-slate-700 focus:border-cyan-400 rounded px-1.5 py-0.5 text-right text-xs mono font-extrabold text-cyan-200 focus:outline-none" />
+                  <span class="text-[10px] mono text-slate-400">kt</span>
+                  <button onclick="stepCurrentSpeed(0.2)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] mono font-bold text-slate-200">+0.2</button>
+                </div>
+              </div>
+              <input id="envCurSpeedSlider" type="range" min="0" max="1000" step="1" value="0" oninput="onCurrentNonLinearSlider(this.value)" class="helm-slider w-full" />
+              <div class="flex justify-between text-[8.5px] mono text-slate-500 px-0.5 mt-0.5">
+                <span>0.0 kt</span>
+                <span>3.0 kt</span>
+                <span class="text-cyan-400/80">6.0 kt (Mid)</span>
+                <span>22 kt</span>
+                <span>50.0 kt</span>
+              </div>
+              <div class="grid grid-cols-6 gap-1 mt-1">
+                <button onclick="setCustomCurrent(0, null)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-slate-300">0.0 Slack</button>
+                <button onclick="setCustomCurrent(0.8, null)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-cyan-200">0.8 Gentle</button>
+                <button onclick="setCustomCurrent(1.8, null)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-cyan-300 font-bold">1.8 River</button>
+                <button onclick="setCustomCurrent(3.2, null)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-cyan-300">3.2 Strong</button>
+                <button onclick="setCustomCurrent(8.0, null)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-amber-300">8.0 Rapids</button>
+                <button onclick="setCustomCurrent(50.0, null)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-rose-400 font-bold">50.0 Max</button>
+              </div>
+            </div>
+
+            <!-- Current Set Direction: 0° to 360° (Flowing TOWARD) -->
+            <div class="pt-1.5 border-t border-slate-800/80">
+              <div class="flex items-center justify-between text-[10px] text-slate-300 mb-1">
+                <span class="font-semibold">Current Set Direction (<span class="mono text-cyan-300">0° – 360° TOWARD</span>)</span>
+                <div class="flex items-center gap-1">
+                  <button onclick="stepCurrentDir(-15)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] mono font-bold text-slate-200">-15°</button>
+                  <input id="envCurDirInput" type="number" min="0" max="360" step="1" value="90" onchange="setCustomCurrent(null, this.value)" class="w-16 bg-[#05090f] border border-slate-700 focus:border-cyan-400 rounded px-1.5 py-0.5 text-right text-xs mono font-extrabold text-cyan-200 focus:outline-none" />
+                  <span class="text-[10px] mono text-slate-400">°</span>
+                  <button onclick="stepCurrentDir(15)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] mono font-bold text-slate-200">+15°</button>
+                </div>
+              </div>
+              <input id="envCurDirSlider" type="range" min="0" max="360" step="1" value="90" oninput="setCustomCurrent(null, this.value)" class="helm-slider w-full" />
+              <div class="grid grid-cols-8 gap-1 mt-1">
+                <button onclick="setCustomCurrent(null, 0)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-slate-300">→N 000°</button>
+                <button onclick="setCustomCurrent(null, 45)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-slate-300">→NE</button>
+                <button onclick="setCustomCurrent(null, 90)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-cyan-300 font-bold">→E 090°</button>
+                <button onclick="setCustomCurrent(null, 135)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-slate-300">→SE</button>
+                <button onclick="setCustomCurrent(null, 180)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-slate-300">→S 180°</button>
+                <button onclick="setCustomCurrent(null, 225)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-slate-300">→SW</button>
+                <button onclick="setCustomCurrent(null, 270)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-slate-300">→W 270°</button>
+                <button onclick="setCustomCurrent(null, 315)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-slate-300">→NW</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Footer: Spatial Marina Basin Sheltering Toggle + Restart Approach Button -->
+      <div class="px-4 py-2.5 bg-[#090f18] border-t border-slate-800 rounded-b-2xl flex items-center justify-between gap-2 flex-wrap">
+        <label class="flex items-center gap-2 text-[11px] text-slate-200 cursor-pointer">
+          <input type="checkbox" id="envMarinaSheltering" checked onchange="setMarinaSheltering(this.checked)" class="accent-cyan-400" />
+          <span><strong>Marina Basin Sheltering &amp; Slip-Mouth Shear</strong> <span class="text-slate-400">(52' yacht wind lee + slack-slip eddy shear; uncheck for uniform open water)</span></span>
+        </label>
+        <div class="flex items-center gap-2">
+          <button onclick="resetScenario()" class="px-3 py-1 rounded-md bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs transition">
+            ↺ Restart Fairway Run w/ Conditions
+          </button>
+          <button onclick="toggleEnvConfigWindow(false)" class="px-3 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-bold text-xs transition">
+            Done
+          </button>
         </div>
       </div>
     </div>
@@ -849,14 +1085,28 @@
       joy_z: 0.0,        // Twist yaw (-1 CCW .. +1 CW)
       joy_saturation_pct: 0.0,
 
-      // Wind & Curveball Environment
-      wind_base_kts: 16.0,
-      wind_from_deg: 270.0, // 270° = West wind blowing East (+X) down the fairway
+      // Wind & Water Current Environment (360° Direction, 0.0–50.0 Knots)
+      wind_base_kts: 14.0,
+      wind_from_deg: 270.0,     // Meteorological FROM: 270° = West wind blowing East (+X)
+      current_base_kts: 0.0,    // Water Current Drift Speed [0.0 .. 50.0 kt]
+      current_set_deg: 90.0,    // Nautical SET TOWARD: 090° = flowing East (+X)
+      marina_sheltering: true,  // True = spatial 52' yacht wind lee + enclosed-slip current shear
+      stochastic_gusts: false,  // Natural Ornstein-Uhlenbeck lake gust & veer synthesis
+      ou_wind_kts: 0.0,
+      ou_wind_deg: 0.0,
+      env_custom_locked: false, // Persists custom Wind & Current across Fairway Start / Boat / Berth changes
+
       gust_active_kts: 0.0,
       gust_timer_s: 0.0,
       cb02_triggered: false,
-      bow_wind_kts: 16.0,
-      stern_wind_kts: 16.0,
+      bow_wind_kts: 14.0,
+      stern_wind_kts: 14.0,
+      bow_current_kts: 0.0,
+      stern_current_kts: 0.0,
+      stw_kts: 1.80,
+      authority_load_pct: 0,
+      authority_exceeded: false,
+      authority_reason: "",
 
       // Clearance & Contact Telemetry
       port_clearance_in: 22.0,
@@ -864,6 +1114,15 @@
       stern_seawall_ft: 35.0,
       maneuver_stage: "1. Cruising Marina Fairway (1.8 kt)",
       contact_alert: ""
+    };
+
+    const SCENARIO_ENV_PRESETS = {
+      "CB-01":      { wind_kts: 14.0, wind_from: 270.0, cur_kts: 0.0, cur_set: 90.0,  shelter: true },
+      "CB-02":      { wind_kts: 12.0, wind_from: 270.0, cur_kts: 0.0, cur_set: 90.0,  shelter: true },
+      "CB-03":      { wind_kts: 20.0, wind_from: 270.0, cur_kts: 0.0, cur_set: 90.0,  shelter: true },
+      "CR-01":      { wind_kts: 8.0,  wind_from: 270.0, cur_kts: 1.8, cur_set: 90.0,  shelter: true },
+      "CR-02":      { wind_kts: 16.0, wind_from: 270.0, cur_kts: 2.0, cur_set: 270.0, shelter: true },
+      "TC-SANDBOX": { wind_kts: 4.0,  wind_from: 270.0, cur_kts: 0.0, cur_set: 90.0,  shelter: true }
     };
 
     // 50 Hz Ring Buffer (1,500 slots = 30s capacity; 15s = 750 slots)
@@ -895,6 +1154,12 @@
         thruster_continuous_s: simState.thruster_continuous_s,
         thruster_cutout_cooldown_s: simState.thruster_cutout_cooldown_s,
         wind_base_kts: simState.wind_base_kts,
+        wind_from_deg: simState.wind_from_deg,
+        current_base_kts: simState.current_base_kts,
+        current_set_deg: simState.current_set_deg,
+        marina_sheltering: simState.marina_sheltering,
+        ou_wind_kts: simState.ou_wind_kts,
+        ou_wind_deg: simState.ou_wind_deg,
         gust_active_kts: simState.gust_active_kts,
         gust_timer_s: simState.gust_timer_s,
         cb02_triggered: simState.cb02_triggered
@@ -930,6 +1195,8 @@
       simState.stbd_spool = snap.stbd_spool;
       simState.thruster_continuous_s = snap.thruster_continuous_s;
       simState.thruster_cutout_cooldown_s = snap.thruster_cutout_cooldown_s;
+      simState.ou_wind_kts = snap.ou_wind_kts || 0;
+      simState.ou_wind_deg = snap.ou_wind_deg || 0;
       simState.gust_active_kts = snap.gust_active_kts;
       simState.gust_timer_s = snap.gust_timer_s;
       simState.cb02_triggered = snap.cb02_triggered;
@@ -943,7 +1210,7 @@
       ringCount -= stepsBack;
       ghostTrack = ghostTrack.filter(p => p.t <= simState.time_s);
 
-      showToast(`⏪ Rewound ${(stepsBack / 50).toFixed(1)}s — exact 3-DOF momentum, pivot & wind-gust state restored!`);
+      showToast(`⏪ Rewound ${(stepsBack / 50).toFixed(1)}s — exact 3-DOF momentum, current & wind-gust state restored!`);
     }
 
     function showToast(msg) {
@@ -1093,8 +1360,21 @@
       resetScenario();
     }
 
+    function applyScenarioEnvironmentPreset(scenKey) {
+      const preset = SCENARIO_ENV_PRESETS[scenKey] || SCENARIO_ENV_PRESETS["CB-01"];
+      simState.wind_base_kts = preset.wind_kts;
+      simState.wind_from_deg = preset.wind_from;
+      simState.current_base_kts = preset.cur_kts;
+      simState.current_set_deg = preset.cur_set;
+      simState.marina_sheltering = preset.shelter;
+      simState.env_custom_locked = false;
+    }
+
     function loadScenario(scenKey) {
       activeScenarioKey = scenKey;
+      const sel = document.getElementById("scenarioSelect");
+      if (sel && sel.value !== scenKey) sel.value = scenKey;
+      applyScenarioEnvironmentPreset(scenKey);
       resetScenario();
     }
 
@@ -1112,25 +1392,18 @@
       simState.pitch_rate = 0;
       simState.thruster_continuous_s = 0;
       simState.thruster_cutout_cooldown_s = 0;
+      simState.ou_wind_kts = 0;
+      simState.ou_wind_deg = 0;
       simState.gust_active_kts = 0;
       simState.gust_timer_s = 0;
       simState.cb02_triggered = false;
       simState.contact_alert = "";
       simState.impact_timer_s = 0;
+      simState.authority_exceeded = false;
 
-      // Ambient wind according to Scenario Preset
-      if (activeScenarioKey === "CB-01") {
-        simState.wind_base_kts = 14.0;
-        simState.wind_from_deg = 270.0; // West wind down the fairway across the slip row
-      } else if (activeScenarioKey === "CB-02") {
-        simState.wind_base_kts = 12.0;
-        simState.wind_from_deg = 270.0;
-      } else if (activeScenarioKey === "CB-03") {
-        simState.wind_base_kts = 20.0;
-        simState.wind_from_deg = 270.0;
-      } else {
-        simState.wind_base_kts = 4.0;
-        simState.wind_from_deg = 270.0;
+      // Only reset Wind & Current to Scenario Preset if custom environment is NOT locked!
+      if (!simState.env_custom_locked) {
+        applyScenarioEnvironmentPreset(activeScenarioKey);
       }
 
       // MARINA FAIRWAY CRUISE STARTING SETUP (Cruising down the marina channel past moored boats!)
@@ -1139,25 +1412,21 @@
       const isFixedInboard = pkg.propulsion.type === "twin_fixed_shaft_inboard_rudder";
       const isVectoredTwin = pkg.propulsion.type === "twin_steerable_outboard";
       if (activeDockOrient === "stern_in") {
-        // Cruising East (090°) down the main marina fairway channel past the West slips at 1.8 knots in Forward Idle
         simState.x_m = -19.5;
         simState.y_m = isFixedInboard ? 24.8 : (isVectoredTwin ? 24.6 : 24.0);
         simState.psi_rad = Math.PI * 0.5; // 090° East
         simState.u_mps = 0.92;            // ~1.8 knots headway in Forward Idle
       } else if (activeDockOrient === "bow_in") {
-        // Cruising East (090°) slightly higher in the fairway to give turning radius for a 90° starboard turn bow-first into the slip
         simState.x_m = -20.5;
         simState.y_m = isFixedInboard ? 27.6 : (isVectoredTwin ? 24.6 : 24.0);
         simState.psi_rad = Math.PI * 0.5; // 090° East
         simState.u_mps = 0.95;            // ~1.85 knots headway
       } else if (activeDockOrient === "port_to") {
-        // Cruising East (090°) down the fairway approaching the North Side-Tie Fuel Dock Pocket (Port / Blind side to pier)
         simState.x_m = -20.0;
         simState.y_m = isSingleIO ? 34.0 : 32.5;
         simState.psi_rad = Math.PI * 0.5; // 090° East
         simState.u_mps = 0.95;            // ~1.85 knots headway
       } else if (activeDockOrient === "stbd_to") {
-        // Cruising West (270°) from the East marina fairway entrance approaching the North Side-Tie Fuel Dock Pocket (Starboard / Helm side to pier)
         simState.x_m = 20.0;
         simState.y_m = isSingleIO ? 34.0 : 32.5;
         simState.psi_rad = -Math.PI * 0.5; // 270° West (-90°)
@@ -1187,7 +1456,6 @@
       updateBinnacleUI();
       updateClearanceCardLabels();
 
-      // Adjust camera angle so both the cruising boat in the fairway and the target berth are framed clearly
       if (camMode === "chase") {
         camOrbitYaw = activeDockOrient === "stbd_to" ? -0.32 : 0.32;
         camOrbitPitch = 0.56;
@@ -1195,6 +1463,7 @@
       }
 
       document.getElementById("windSpeedSlider").value = simState.wind_base_kts;
+      if (typeof syncEnvConfigControlsUI === "function") syncEnvConfigControlsUI();
       ringWriteIdx = 0;
       ringCount = 0;
       ghostTrack = [];
@@ -1397,15 +1666,366 @@
       }
     });
 
+    // =========================================================================
+    // ENVIRONMENT CONFIGURATION WINDOW (360° WIND & CURRENT · 0.0–50.0 KNOTS)
+    // =========================================================================
+    function normalizeDeg360(deg) {
+      const d = ((parseFloat(deg) || 0) % 360 + 360) % 360;
+      return Math.round(d) === 360 ? 0 : d;
+    }
+
+    function degToCardinal8(deg) {
+      const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+      const idx = Math.round(normalizeDeg360(deg) / 45) % 8;
+      return dirs[idx];
+    }
+
+    // Non-linear precision slider mapping for Water Current (0..1000 <-> 0.0..50.0 kt):
+    // Lower half [0..500] -> [0.0 .. 6.0 kt] with fine 0.012 kt resolution;
+    // Upper half [500..1000] -> [6.0 .. 50.0 kt] via smooth power curve.
+    function sliderToCurrentKnots(sliderVal) {
+      const v = Math.max(0, Math.min(1000, parseFloat(sliderVal) || 0));
+      if (v <= 500) {
+        return Math.round((v / 500) * 6.0 * 10) / 10;
+      }
+      const u = (v - 500) / 500;
+      return Math.min(50.0, Math.round((6.0 + 44.0 * Math.pow(u, 1.65)) * 10) / 10);
+    }
+
+    function currentKnotsToSlider(kts) {
+      const k = Math.max(0, Math.min(50.0, parseFloat(kts) || 0));
+      if (k <= 6.0) {
+        return Math.round((k / 6.0) * 500);
+      }
+      const u = Math.pow((k - 6.0) / 44.0, 1 / 1.65);
+      return Math.round(500 + u * 500);
+    }
+
+    function toggleEnvConfigWindow(forceState) {
+      const win = document.getElementById("envConfigWindow");
+      if (!win) return;
+      const isHidden = win.className.includes("hidden");
+      const show = typeof forceState === "boolean" ? forceState : isHidden;
+      if (show) {
+        win.classList.remove("hidden");
+        syncEnvConfigControlsUI();
+        drawEnvCompassRose();
+      } else {
+        win.classList.add("hidden");
+      }
+    }
+
+    function setCustomWind(speedKts, fromDeg) {
+      if (speedKts !== null && speedKts !== undefined && speedKts !== "") {
+        simState.wind_base_kts = Math.max(0, Math.min(50.0, parseFloat(speedKts) || 0));
+      }
+      if (fromDeg !== null && fromDeg !== undefined && fromDeg !== "") {
+        let d = parseFloat(fromDeg);
+        if (isNaN(d)) d = 0;
+        simState.wind_from_deg = (d === 360) ? 360 : normalizeDeg360(d);
+      }
+      simState.env_custom_locked = true;
+      syncEnvConfigControlsUI();
+    }
+
+    function setCustomCurrent(speedKts, setTowardDeg) {
+      if (speedKts !== null && speedKts !== undefined && speedKts !== "") {
+        simState.current_base_kts = Math.max(0, Math.min(50.0, parseFloat(speedKts) || 0));
+      }
+      if (setTowardDeg !== null && setTowardDeg !== undefined && setTowardDeg !== "") {
+        let d = parseFloat(setTowardDeg);
+        if (isNaN(d)) d = 0;
+        simState.current_set_deg = (d === 360) ? 360 : normalizeDeg360(d);
+      }
+      simState.env_custom_locked = true;
+      syncEnvConfigControlsUI();
+    }
+
+    function onCurrentNonLinearSlider(sliderVal) {
+      setCustomCurrent(sliderToCurrentKnots(sliderVal), null);
+    }
+
+    function stepWindSpeed(delta) {
+      setCustomWind(Math.round((simState.wind_base_kts + delta) * 10) / 10, null);
+    }
+    function stepWindDir(delta) {
+      setCustomWind(null, normalizeDeg360(simState.wind_from_deg + delta));
+    }
+    function stepCurrentSpeed(delta) {
+      setCustomCurrent(Math.round((simState.current_base_kts + delta) * 10) / 10, null);
+    }
+    function stepCurrentDir(delta) {
+      setCustomCurrent(null, normalizeDeg360(simState.current_set_deg + delta));
+    }
+
+    function setMarinaSheltering(enabled) {
+      simState.marina_sheltering = !!enabled;
+      simState.env_custom_locked = true;
+      syncEnvConfigControlsUI();
+    }
+
+    function setStochasticGusts(enabled) {
+      simState.stochastic_gusts = !!enabled;
+      if (!enabled) {
+        simState.ou_wind_kts = 0;
+        simState.ou_wind_deg = 0;
+      }
+      syncEnvConfigControlsUI();
+    }
+
+    function resetEnvToScenarioDefault() {
+      applyScenarioEnvironmentPreset(activeScenarioKey);
+      syncEnvConfigControlsUI();
+      showToast(`↺ Restored ${activeScenarioKey} default Wind (${simState.wind_base_kts.toFixed(1)} kt @ ${simState.wind_from_deg.toFixed(0)}°) & Current (${simState.current_base_kts.toFixed(1)} kt → ${simState.current_set_deg.toFixed(0)}°).`);
+    }
+
     function setManualWindSpeed(val) {
-      simState.wind_base_kts = parseFloat(val);
+      setCustomWind(val, null);
     }
 
     function triggerInstantGust() {
-      simState.gust_active_kts = Math.max(22.0 - simState.wind_base_kts, 8.0);
+      const boost = Math.max(10.0, 22.0 - simState.wind_base_kts);
+      simState.gust_active_kts = Math.min(50.0 - simState.wind_base_kts, boost);
       simState.gust_timer_s = 9.0;
-      showToast("🌬️ 22-Knot Lake St. Clair Thermal Gust Striking Broadside for 9.0s!");
+      const peak = Math.min(50.0, simState.wind_base_kts + simState.gust_active_kts);
+      showToast(`🌬️ ${peak.toFixed(0)}-Knot Gust (FROM ${Math.round(simState.wind_from_deg)}° ${degToCardinal8(simState.wind_from_deg)}) Striking for 9.0s!`);
     }
+
+    function syncEnvConfigControlsUI() {
+      const wKts = simState.wind_base_kts;
+      const wDeg = simState.wind_from_deg;
+      const cKts = simState.current_base_kts;
+      const cDeg = simState.current_set_deg;
+      const wCard = degToCardinal8(wDeg);
+      const wPushCard = degToCardinal8(wDeg + 180);
+      const cCard = degToCardinal8(cDeg);
+
+      document.getElementById("windSpeedSlider").value = wKts;
+      document.getElementById("envWindSpeedSlider").value = wKts;
+      document.getElementById("envWindSpeedInput").value = wKts.toFixed(1);
+      document.getElementById("envWindDirSlider").value = Math.round(wDeg);
+      document.getElementById("envWindDirInput").value = Math.round(wDeg);
+
+      document.getElementById("envCurSpeedSlider").value = currentKnotsToSlider(cKts);
+      document.getElementById("envCurSpeedInput").value = cKts.toFixed(1);
+      document.getElementById("envCurDirSlider").value = Math.round(cDeg);
+      document.getElementById("envCurDirInput").value = Math.round(cDeg);
+
+      document.getElementById("envMarinaSheltering").checked = simState.marina_sheltering;
+      document.getElementById("envStochasticGusts").checked = simState.stochastic_gusts;
+
+      const wDegStr = String(Math.round(wDeg)).padStart(3, "0");
+      const cDegStr = String(Math.round(cDeg)).padStart(3, "0");
+      document.getElementById("envWindSummaryBadge").textContent = `${wKts.toFixed(1)} kt @ ${wDegStr}° (${wCard})`;
+      document.getElementById("envCurSummaryBadge").textContent = `${cKts.toFixed(1)} kt → ${cDegStr}° (${cCard})`;
+      document.getElementById("compassWindPushNote").textContent = `${wDegStr}° ${wCard} → pushes ${wPushCard}`;
+      document.getElementById("compassCurPushNote").textContent = `→ ${cDegStr}° ${cCard} (flows ${cCard})`;
+
+      const lockHud = document.getElementById("hudEnvCustomBadge");
+      const lockModal = document.getElementById("envModalLockBadge");
+      if (simState.env_custom_locked) {
+        lockHud.classList.remove("hidden");
+        lockModal.classList.remove("hidden");
+      } else {
+        lockHud.classList.add("hidden");
+        lockModal.classList.add("hidden");
+      }
+      drawEnvCompassRose();
+    }
+
+    // Interactive 360° Dual-Vector Nautical Compass Rose (Wind FROM = Amber Inward Arrow, Current SET = Cyan Outward Arrow)
+    const envCompassCanvas = document.getElementById("envCompassCanvas");
+    const envCompassCtx = envCompassCanvas.getContext("2d");
+    let compassDragMode = null; // 'wind' | 'current' | null
+
+    function drawCompassArrowHead(c, tipX, tipY, dirX, dirY, len, color) {
+      const px = -dirY, py = dirX;
+      c.fillStyle = color;
+      c.beginPath();
+      c.moveTo(tipX, tipY);
+      c.lineTo(tipX - dirX * len + px * len * 0.58, tipY - dirY * len + py * len * 0.58);
+      c.lineTo(tipX - dirX * len - px * len * 0.58, tipY - dirY * len - py * len * 0.58);
+      c.closePath();
+      c.fill();
+    }
+
+    function drawEnvCompassRose() {
+      const w = envCompassCanvas.width || 196;
+      const h = envCompassCanvas.height || 196;
+      const cx = w * 0.5, cy = h * 0.5;
+      const outerR = 76;
+      const innerR = 54;
+      const c = envCompassCtx;
+
+      c.clearRect(0, 0, w, h);
+
+      // Outer & inner compass rings
+      c.strokeStyle = "rgba(148, 163, 184, 0.28)";
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.arc(cx, cy, outerR, 0, Math.PI * 2);
+      c.stroke();
+
+      c.strokeStyle = "rgba(56, 189, 248, 0.16)";
+      c.lineWidth = 1;
+      c.beginPath();
+      c.arc(cx, cy, innerR, 0, Math.PI * 2);
+      c.stroke();
+
+      // 15° tick marks & N/E/S/W labels
+      for (let d = 0; d < 360; d += 15) {
+        const rad = (d * Math.PI) / 180;
+        const sx = Math.sin(rad), sy = -Math.cos(rad);
+        const isMajor = d % 90 === 0;
+        const r0 = isMajor ? outerR - 7 : (d % 45 === 0 ? outerR - 5 : outerR - 3);
+        c.strokeStyle = isMajor ? "rgba(226, 232, 240, 0.65)" : "rgba(148, 163, 184, 0.28)";
+        c.lineWidth = isMajor ? 1.6 : 1;
+        c.beginPath();
+        c.moveTo(cx + sx * r0, cy + sy * r0);
+        c.lineTo(cx + sx * outerR, cy + sy * outerR);
+        c.stroke();
+      }
+
+      c.font = "bold 10px 'JetBrains Mono', monospace";
+      c.textAlign = "center";
+      c.fillStyle = "#f8fafc";
+      c.fillText("N", cx, cy - outerR - 7);
+      c.fillStyle = "#94a3b8";
+      c.fillText("E", cx + outerR + 10, cy + 3.5);
+      c.fillText("S", cx, cy + outerR + 14);
+      c.fillText("W", cx - outerR - 10, cy + 3.5);
+
+      // Center Boat Hull Silhouette oriented at current vessel heading (psi_rad)
+      const bSin = Math.sin(simState.psi_rad), bCos = -Math.cos(simState.psi_rad);
+      const bPerpX = -bCos, bPerpY = bSin;
+      c.fillStyle = "rgba(148, 163, 184, 0.25)";
+      c.strokeStyle = "#cbd5e1";
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.moveTo(cx + bSin * 16, cy + bCos * 16);
+      c.lineTo(cx - bSin * 12 + bPerpX * 6.5, cy - bCos * 12 + bPerpY * 6.5);
+      c.lineTo(cx - bSin * 12 - bPerpX * 6.5, cy - bCos * 12 - bPerpY * 6.5);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      // 1. WIND HANDLE & INWARD FORCE VECTOR (Blows FROM outer handle -> inward toward boat!)
+      const wRad = (simState.wind_from_deg * Math.PI) / 180;
+      const wUx = Math.sin(wRad), wUy = -Math.cos(wRad);
+      const wHx = cx + wUx * outerR, wHy = cy + wUy * outerR;
+      const wLenFrac = Math.min(1, 0.28 + (simState.wind_base_kts / 50) * 0.72);
+      const wTipX = wHx - wUx * (outerR - 15) * wLenFrac;
+      const wTipY = wHy - wUy * (outerR - 15) * wLenFrac;
+
+      if (simState.wind_base_kts > 0.05) {
+        c.strokeStyle = "#f59e0b";
+        c.lineWidth = 3.0;
+        c.beginPath();
+        c.moveTo(wHx, wHy);
+        c.lineTo(wTipX, wTipY);
+        c.stroke();
+        drawCompassArrowHead(c, wTipX, wTipY, -wUx, -wUy, 8.5, "#fbbf24");
+      }
+
+      // Wind Draggable Outer Ring Handle
+      c.fillStyle = "#f59e0b";
+      c.strokeStyle = "#0f172a";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(wHx, wHy, 7.5, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.fillStyle = "#0f172a";
+      c.font = "bold 8.5px 'JetBrains Mono', monospace";
+      c.fillText("W", wHx, wHy + 3);
+
+      // 2. CURRENT HANDLE & OUTWARD SET VECTOR (Flows FROM center -> OUTWARD toward Set bearing!)
+      const cRad = (simState.current_set_deg * Math.PI) / 180;
+      const cUx = Math.sin(cRad), cUy = -Math.cos(cRad);
+      const cHx = cx + cUx * innerR, cHy = cy + cUy * innerR;
+
+      if (simState.current_base_kts > 0.02) {
+        c.strokeStyle = "#06b6d4";
+        c.lineWidth = 3.0;
+        c.beginPath();
+        c.moveTo(cx + cUx * 10, cy + cUy * 10);
+        c.lineTo(cHx - cUx * 3, cHy - cUy * 3);
+        c.stroke();
+        drawCompassArrowHead(c, cHx, cHy, cUx, cUy, 8.5, "#22d3ee");
+      }
+
+      // Current Draggable Inner Ring Handle
+      c.fillStyle = "#06b6d4";
+      c.strokeStyle = "#0f172a";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(cHx, cHy, 7.0, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.fillStyle = "#0f172a";
+      c.font = "bold 8.5px 'JetBrains Mono', monospace";
+      c.fillText("C", cHx, cHy + 3);
+    }
+
+    function handleCompassPointer(e, isStart) {
+      const rect = envCompassCanvas.getBoundingClientRect();
+      const px = (e.clientX - rect.left) * ((envCompassCanvas.width || 196) / Math.max(1, rect.width));
+      const py = (e.clientY - rect.top) * ((envCompassCanvas.height || 196) / Math.max(1, rect.height));
+      const cx = (envCompassCanvas.width || 196) * 0.5;
+      const cy = (envCompassCanvas.height || 196) * 0.5;
+      const dx = px - cx, dy = py - cy;
+      const r = Math.hypot(dx, dy);
+      if (r < 6) return;
+
+      if (isStart) {
+        const wRad = (simState.wind_from_deg * Math.PI) / 180;
+        const cRad = (simState.current_set_deg * Math.PI) / 180;
+        const dWind = Math.hypot(px - (cx + Math.sin(wRad) * 76), py - (cy - Math.cos(wRad) * 76));
+        const dCur = Math.hypot(px - (cx + Math.sin(cRad) * 54), py - (cy - Math.cos(cRad) * 54));
+        if (dCur < 18 && dCur <= dWind) compassDragMode = "current";
+        else if (dWind < 18) compassDragMode = "wind";
+        else compassDragMode = r < 65 ? "current" : "wind";
+      }
+
+      const bearingDeg = normalizeDeg360((Math.atan2(dx, -dy) * 180) / Math.PI);
+      if (compassDragMode === "current") {
+        setCustomCurrent(null, Math.round(bearingDeg));
+      } else if (compassDragMode === "wind") {
+        setCustomWind(null, Math.round(bearingDeg));
+      }
+    }
+
+    envCompassCanvas.addEventListener("mousedown", (e) => { handleCompassPointer(e, true); });
+    window.addEventListener("mousemove", (e) => { if (compassDragMode) handleCompassPointer(e, false); });
+    window.addEventListener("mouseup", () => { compassDragMode = null; });
+
+    // Draggable Floating Environment Window Header
+    (function initEnvWindowDrag() {
+      const dragBar = document.getElementById("envWindowDragBar");
+      const win = document.getElementById("envConfigWindow");
+      let draggingWin = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+      dragBar.addEventListener("mousedown", (e) => {
+        if (e.target.tagName === "BUTTON") return;
+        draggingWin = true;
+        const rect = win.getBoundingClientRect();
+        const parentRect = win.parentElement.getBoundingClientRect();
+        win.style.transform = "none";
+        origLeft = rect.left - parentRect.left;
+        origTop = rect.top - parentRect.top;
+        win.style.left = `${origLeft}px`;
+        win.style.top = `${origTop}px`;
+        startX = e.clientX;
+        startY = e.clientY;
+      });
+      window.addEventListener("mousemove", (e) => {
+        if (!draggingWin) return;
+        const nx = Math.max(8, origLeft + (e.clientX - startX));
+        const ny = Math.max(8, origTop + (e.clientY - startY));
+        win.style.left = `${nx}px`;
+        win.style.top = `${ny}px`;
+      });
+      window.addEventListener("mouseup", () => { draggingWin = false; });
+    })();
 
     function togglePauseSim() {
       simPaused = !simPaused;
@@ -1424,6 +2044,9 @@
       if (k === "r") {
         e.preventDefault();
         triggerGolfSimRewind(15);
+      } else if (k === "v") {
+        e.preventDefault();
+        toggleEnvConfigWindow();
       } else if (k === " ") {
         e.preventDefault();
         centerWheel();
@@ -1432,7 +2055,12 @@
         allNeutralBinnacles();
         zeroJoystick();
       } else if (e.key === "Escape") {
-        resetScenario();
+        const win = document.getElementById("envConfigWindow");
+        if (win && !win.className.includes("hidden")) {
+          toggleEnvConfigWindow(false);
+        } else {
+          resetScenario();
+        }
       } else if (k === "w") {
         stepBinnacleKey("port", 1);
       } else if (k === "s") {
@@ -1600,6 +2228,52 @@
       return { cmdPort, cmdStbd };
     }
 
+    // Spatial Marina Basin Wind & Water Current Field Evaluators
+    function getLocalWindExposure(wx, wy) {
+      if (!simState.marina_sheltering) return 1.0;
+      const shadowBoundaryY = SLIP_LENGTH_M + 1.2;
+      if (wy < shadowBoundaryY) {
+        return Math.min(1.0, Math.max(0.20, (wy - (shadowBoundaryY - 4.0)) / 4.0));
+      }
+      return 1.0;
+    }
+
+    function getLocalWaterCurrentWorld(wx, wy) {
+      const curMps = simState.current_base_kts * 0.5144444444444445;
+      if (curMps <= 1e-5) return { cx: 0.0, cy: 0.0, magKts: 0.0 };
+      const setRad = (simState.current_set_deg * Math.PI) / 180;
+      const cE0 = curMps * Math.sin(setRad);
+      const cN0 = curMps * Math.cos(setRad);
+      if (!simState.marina_sheltering) {
+        return { cx: cE0, cy: cN0, magKts: simState.current_base_kts };
+      }
+
+      // 1. Finger-slip row lateral sheltering: enclosed South slips (wy < SLIP_LENGTH_M) attenuate East-West channel current down to 18% eddy
+      let eastFactor = 1.0;
+      const slipMouthTop = SLIP_LENGTH_M + 1.4;
+      const slipMouthBot = SLIP_LENGTH_M - 3.0;
+      if (wy < slipMouthTop) {
+        const t = Math.max(0.0, Math.min(1.0, (wy - slipMouthBot) / (slipMouthTop - slipMouthBot)));
+        const smooth = t * t * (3.0 - 2.0 * t);
+        eastFactor = 0.18 + 0.82 * smooth;
+      }
+
+      // 2. Solid concrete seawall (Y = 0) & North T-head fuel pier (Y = NORTH_PIER_Y_M) block perpendicular North-South water flow
+      let northFactor = 1.0;
+      if (wy < SLIP_LENGTH_M + 1.0) {
+        const tS = Math.max(0.0, Math.min(1.0, (wy - 1.0) / (SLIP_LENGTH_M)));
+        northFactor = Math.min(northFactor, 0.08 + 0.92 * (tS * tS));
+      }
+      if (wy > NORTH_PIER_Y_M - 5.0) {
+        const tN = Math.max(0.0, Math.min(1.0, (NORTH_PIER_Y_M - 0.6 - wy) / 4.4));
+        northFactor = Math.min(northFactor, 0.08 + 0.92 * tN);
+      }
+
+      const cx = cE0 * eastFactor;
+      const cy = cN0 * northFactor;
+      return { cx, cy, magKts: Math.hypot(cx, cy) * 1.9438444924406048 };
+    }
+
     function updateManeuverStageAndAutoCaptain(pkg, dt) {
       const s = simState;
       const orient = activeDockOrient;
@@ -1613,9 +2287,30 @@
       const vyW = s.u_mps * cosP - s.v_mps * sinP;
       const sogMps = Math.hypot(s.u_mps, s.v_mps);
       const sogKts = sogMps * 1.94384;
-      const totalWindKts = s.wind_base_kts + s.gust_active_kts;
-      const windFrac = Math.min(1.5, totalWindKts / 14.0);
-      const windQuad = windFrac * windFrac;
+      const totalWindKts = Math.max(0, s.wind_base_kts + s.ou_wind_kts + s.gust_active_kts);
+
+      // Signed 360° Eastward (+X) Wind & Current drift demand (exact 1.0 parity at 14 kt @ 270° W wind & 0 kt current!)
+      const windPushEast = -Math.sin((s.wind_from_deg * Math.PI) / 180);
+      const curEastKts = s.current_base_kts * Math.sin((s.current_set_deg * Math.PI) / 180);
+      const signedWindFrac = Math.max(-1.5, Math.min(1.5, (totalWindKts * windPushEast) / 14.0));
+      const rawWindQuad = Math.sign(signedWindFrac) * signedWindFrac * signedWindFrac;
+      const curEastQuadEquiv = Math.sign(curEastKts) * Math.min(1.6, Math.pow(Math.abs(curEastKts) / 2.2, 1.35));
+      const windQuad = Math.max(-1.6, Math.min(1.6, rawWindQuad + curEastQuadEquiv));
+
+      // Compute USCG Vessel Control Authority Load Percentage (Wind + Current vs. Hull Station-Keeping Capacity)
+      const wMps = totalWindKts * 0.51444;
+      const cMps = s.current_base_kts * 0.51444;
+      const aeroDemandN = 0.5 * 1.225 * wMps * wMps * (pkg.aero.lateral_area_fwd_m2 + pkg.aero.lateral_area_aft_m2) * pkg.aero.cy_90;
+      const curDemandN = pkg.hydrodynamic_damping.sway_linear_yv * cMps + pkg.hydrodynamic_damping.sway_quadratic_yvv * cMps * cMps * 0.55;
+      const maxCapN = isSingleIO ? 1650.0 : (isVectoredTwin ? 3200.0 : 5400.0);
+      s.authority_load_pct = Math.min(999, Math.round(((aeroDemandN + curDemandN) / maxCapN) * 100));
+      s.authority_exceeded = s.authority_load_pct >= 100 || s.current_base_kts > 4.5 || totalWindKts > 30.0;
+      if (s.authority_exceeded) {
+        const totalLbf = Math.round((aeroDemandN + curDemandN) * 0.224809);
+        s.authority_reason = `${totalWindKts.toFixed(1)} kt wind + ${s.current_base_kts.toFixed(1)} kt current (~${totalLbf.toLocaleString()} lbf drift) exceeds ${pkg.shortName || pkg.name} close-quarters hold authority. USCG Seamanship: Execute Go-Around & hold in open water!`;
+      } else {
+        s.authority_reason = "";
+      }
 
       if (s.time_s < 0.05) {
         captainPhase = 1;
@@ -1737,8 +2432,10 @@
           const vxErr = vxW;
 
           const localWindFrac = Math.min(1.5, ((s.bow_wind_kts + s.stern_wind_kts) * 0.5) / 14.0);
+          const localCurEastFrac = Math.max(-1.5, Math.min(1.5, (((s.bow_current_kts + s.stern_current_kts) * 0.5) * Math.sin((s.current_set_deg * Math.PI) / 180)) / 2.2));
+          const signedLocalQuad = windPushEast * (localWindFrac * localWindFrac) + Math.sign(localCurEastFrac) * localCurEastFrac * localCurEastFrac;
           const ffCrabSternIn = (s.y_m > (isFixedInboard ? 12.0 : 16.5))
-            ? (isSingleIO ? 0.036 : (isVectoredTwin ? 0.030 : 0.0715)) * (localWindFrac * localWindFrac)
+            ? (isSingleIO ? 0.036 : (isVectoredTwin ? 0.030 : 0.0715)) * signedLocalQuad
             : 0.0;
 
           const maxCrab = isFixedInboard
@@ -1937,8 +2634,10 @@
           const xErr = s.x_m - targetX;
 
           const localWindFrac = Math.min(1.5, ((s.bow_wind_kts + s.stern_wind_kts) * 0.5) / 14.0);
+          const localCurEastFrac = Math.max(-1.5, Math.min(1.5, (((s.bow_current_kts + s.stern_current_kts) * 0.5) * Math.sin((s.current_set_deg * Math.PI) / 180)) / 2.2));
+          const signedLocalQuad = windPushEast * (localWindFrac * localWindFrac) + Math.sign(localCurEastFrac) * localCurEastFrac * localCurEastFrac;
           const ffCrabBowIn = (s.y_m > (isFixedInboard ? 9.4 : (isSingleIO ? 13.4 : 16.5)))
-            ? (isSingleIO ? (windQuad > 0.5 ? 0.088 : 0.056) : (isVectoredTwin ? 0.035 : 0.122)) * (localWindFrac * localWindFrac)
+            ? (isSingleIO ? (windQuad > 0.5 ? 0.088 : 0.056) : (isVectoredTwin ? 0.035 : 0.122)) * signedLocalQuad
             : 0.0;
 
           const maxCrab = isFixedInboard
@@ -2170,12 +2869,17 @@
       // Update Captain's Best-Practice Banner in HUD
       const bannerEl = document.getElementById("hudCaptainBanner");
       if (bannerEl && coachCallout) {
-        bannerEl.innerHTML = `<strong class="text-emerald-300">Captain's Best Practice:</strong> ${coachCallout}`;
+        if (s.authority_exceeded) {
+          bannerEl.innerHTML = `<strong class="text-rose-300">⚠️ USCG Go-Around Callout:</strong> ${s.authority_reason}`;
+        } else {
+          bannerEl.innerHTML = `<strong class="text-emerald-300">Captain's Best Practice:</strong> ${coachCallout}`;
+        }
       }
 
       if (!autoCaptainEnabled) return;
 
-      const cmdThr = applyThrusterBurstGovernor(desiredThr, sogKts, dt);
+      const thrSpeedRefKts = s.current_base_kts > 0.01 ? s.stw_kts : sogKts;
+      const cmdThr = applyThrusterBurstGovernor(desiredThr, thrSpeedRefKts, dt);
       const govBinnacles = applyBinnacleShiftGovernor(cmdPort, cmdStbd, dt);
 
       if (pkg.joystick.enabled && (Math.abs(cmdJoyX) > 0.01 || Math.abs(cmdJoyY) > 0.01 || Math.abs(cmdJoyZ) > 0.01)) {
@@ -2195,11 +2899,36 @@
     }
 
     // =========================================================================
-    // 50 HZ 3-DOF+ BEHAVIORAL MANEUVERING PHYSICS SOLVER
+    // 50 HZ 3-DOF+ BEHAVIORAL MANEUVERING PHYSICS SOLVER (WIND + CURRENT + SHEAR)
     // =========================================================================
     function stepPhysics50Hz(dt) {
       const pkg = BOAT_PACKAGES[activeBoatKey];
       simState.time_s += dt;
+
+      // Pre-evaluate local water current at Bow (+0.28*LOA), CG, and Stern (-0.28*LOA) for STW & Auto-Captain
+      const cosPsi0 = Math.cos(simState.psi_rad);
+      const sinPsi0 = Math.sin(simState.psi_rad);
+      const sampleArmM = pkg.loa_m * 0.28;
+      const bowWx0 = simState.x_m + sinPsi0 * sampleArmM;
+      const bowWy0 = simState.y_m + cosPsi0 * sampleArmM;
+      const sternWx0 = simState.x_m - sinPsi0 * sampleArmM;
+      const sternWy0 = simState.y_m - cosPsi0 * sampleArmM;
+
+      const bowCur0 = getLocalWaterCurrentWorld(bowWx0, bowWy0);
+      const cgCur0 = getLocalWaterCurrentWorld(simState.x_m, simState.y_m);
+      const sternCur0 = getLocalWaterCurrentWorld(sternWx0, sternWy0);
+
+      simState.bow_current_kts = bowCur0.magKts;
+      simState.stern_current_kts = sternCur0.magKts;
+
+      const u_cur_cg0 = cgCur0.cx * sinPsi0 + cgCur0.cy * cosPsi0;
+      const v_cur_bow0 = bowCur0.cx * cosPsi0 - bowCur0.cy * sinPsi0;
+      const v_cur_stern0 = sternCur0.cx * cosPsi0 - sternCur0.cy * sinPsi0;
+      const v_cur_eff0 = 0.5 * (v_cur_bow0 + v_cur_stern0);
+
+      const u_rel0 = simState.u_mps - u_cur_cg0;
+      const v_rel0 = simState.v_mps - v_cur_eff0;
+      simState.stw_kts = Math.hypot(u_rel0, v_rel0) * 1.94384;
 
       updateManeuverStageAndAutoCaptain(pkg, dt);
 
@@ -2263,12 +2992,7 @@
         : simState.stbd_spool * pkg.propulsion.max_astern_thrust_n;
 
       if (pkg.propulsion.type === "single_sterndrive_duoprop") {
-        // 25' Single I/O: Steerable Duoprop at centerline (x = -3.05 m, y = 0)
-        // Turning wheel in Neutral produces zero force!
         const fx = pThrustN * Math.cos(steerRad);
-        // Positive steerRad (wheel to Starboard) deflects outdrive tail to Starboard:
-        // Ahead thrust pushes stern to Port (-y) -> bow turns Starboard (+Mz)
-        // Astern thrust pulls stern to Starboard (+y) -> bow swings Port (-Mz)
         const fy_vec = -pThrustN * Math.sin(steerRad);
         const fy_walk = pThrustN >= 0
           ? pThrustN * pkg.propulsion.prop_walk_ahead
@@ -2277,7 +3001,6 @@
         Fy_prop += fy_vec + fy_walk;
         Mz_prop += pkg.propulsion.longitudinal_x_m * (fy_vec + fy_walk);
       } else if (pkg.propulsion.type === "twin_steerable_outboard") {
-        // 35' Pursuit S 358: Twin Counter-Rotating Steerable F425 XTOs at x = -4.62 m, y = ±0.432 m
         const fx_p = pThrustN * Math.cos(steerRad);
         const fy_p_vec = -pThrustN * Math.sin(steerRad);
         const fy_p_walk = pThrustN < 0 ? Math.abs(pThrustN) * pkg.propulsion.prop_walk_astern : -pThrustN * pkg.propulsion.prop_walk_ahead;
@@ -2288,32 +3011,28 @@
 
         Fx_prop += fx_p + fx_s;
         Fy_prop += (fy_p_vec + fy_p_walk) + (fy_s_vec + fy_s_walk);
-        // Differential surge lever arm (Port at y = -0.432m, Stbd at y = +0.432m) + aft lateral vector moment
         const yOff = pkg.propulsion.lateral_y_m;
         Mz_prop += (fx_p - fx_s) * yOff + pkg.propulsion.longitudinal_x_m * ((fy_p_vec + fy_p_walk) + (fy_s_vec + fy_s_walk));
       } else if (pkg.propulsion.type === "twin_fixed_shaft_inboard_rudder") {
-        // 52' Twin Fixed-Shaft Inboard Diesels: Propellers do NOT swivel!
-        // Rudders at x = -6.25 m only bite with forward prop wash or forward hull speed; minimal steering in reverse!
         Fx_prop += pThrustN + sThrustN;
 
-        // Strong outboard-turning 28x34 5-blade astern prop walk (Port LH walks stern Stbd +y; Stbd RH walks stern Port -y)
         const fy_p_walk = pThrustN < 0 ? Math.abs(pThrustN) * pkg.propulsion.prop_walk_astern : -pThrustN * pkg.propulsion.prop_walk_ahead;
         const fy_s_walk = sThrustN < 0 ? -Math.abs(sThrustN) * pkg.propulsion.prop_walk_astern : sThrustN * pkg.propulsion.prop_walk_ahead;
 
-        // Twin Rudders: bite strongly on forward prop wash, only 12% effective in astern wash
+        // Twin Rudders: bite on forward prop wash + relative water inflow (u_rel0 — stemming a river current provides steerageway!)
         const fwdWashP = pThrustN > 0 ? pThrustN * pkg.propulsion.rudder_wash_gain : Math.abs(pThrustN) * pkg.propulsion.rudder_astern_eff;
         const fwdWashS = sThrustN > 0 ? sThrustN * pkg.propulsion.rudder_wash_gain : Math.abs(sThrustN) * pkg.propulsion.rudder_astern_eff;
-        const flowLift = Math.max(0, simState.u_mps) * 850.0;
+        const flowLift = Math.max(0, u_rel0) * 850.0;
         const fy_rudder = -(fwdWashP + fwdWashS + flowLift) * Math.sin(steerRad) * 0.62;
 
         Fy_prop += fy_p_walk + fy_s_walk + fy_rudder;
-        const yOff = pkg.propulsion.lateral_y_m; // 1.15 m wide shaft spacing
+        const yOff = pkg.propulsion.lateral_y_m;
         Mz_prop += (pThrustN - sThrustN) * yOff
                  + pkg.propulsion.longitudinal_x_m * (fy_p_walk + fy_s_walk)
                  + pkg.propulsion.rudder_x_m * fy_rudder;
       }
 
-      // 4. Bow Thruster with 20s/30s AGM Battery Duty Cycle & Speed Fade (TC-04)
+      // 4. Bow Thruster with 20s/30s AGM Battery Duty Cycle & Water-Relative Speed Fade (TC-04)
       let Fy_thruster = 0;
       let Mz_thruster = 0;
       let thrEff = 1.0;
@@ -2333,7 +3052,6 @@
           simState.thruster_continuous_s = Math.max(0, simState.thruster_continuous_s - dt * 1.6);
         }
 
-        // Voltage sag above 20s continuous
         let dutyFactor = 1.0;
         if (simState.thruster_cutout_cooldown_s > 0) {
           dutyFactor = 0.0;
@@ -2341,8 +3059,8 @@
           dutyFactor = 0.78;
         }
 
-        // Tunnel cross-flow speed fade (TC-04: >=70% reduction at 3.5 kt)
-        const speedKts = Math.hypot(simState.u_mps, simState.v_mps) * 1.94384;
+        // Tunnel cross-flow speed fade driven by Speed Through Water (STW)
+        const speedKts = simState.stw_kts;
         if (speedKts > pkg.thruster.full_eff_kts) {
           const span = pkg.thruster.zero_eff_kts - pkg.thruster.full_eff_kts;
           const f = Math.min(1, (speedKts - pkg.thruster.full_eff_kts) / span);
@@ -2359,13 +3077,11 @@
       if (pkg.joystick.enabled && (Math.abs(simState.joy_x) > 0.05 || Math.abs(simState.joy_y) > 0.05 || Math.abs(simState.joy_z) > 0.05)) {
         Fx_joy = simState.joy_y * pkg.joystick.max_surge_force_n;
         Fy_joy = simState.joy_x * pkg.joystick.max_sway_force_n;
-        // Because twin outboards vector from the stern (x = -4.62m), lateral sway thrust at 1,800 RPM cap leaves residual bow blow-off in 20-kt wind
         Mz_joy = simState.joy_z * pkg.joystick.max_yaw_moment_nm - simState.r_radps * 14500.0;
       }
 
-      // 6. Dynamic Wind, CB-02 Mid-Pivot 22-kt Gust & CB-01 52-ft Neighbor Yacht Wind-Shadow Shear
+      // 6. Dynamic Wind, Natural Lake Gusts (OU), CB-02 Mid-Pivot 22-kt Gust & Spatial Lee Shadow
       if (activeScenarioKey === "CB-02" && !simState.cb02_triggered) {
-        // Trigger 22-kt broadside gust when captain rotates past 45° into the pivot
         if (simState.psi_rad < Math.PI * 0.28) {
           simState.cb02_triggered = true;
           triggerInstantGust();
@@ -2376,35 +3092,45 @@
         if (simState.gust_timer_s === 0) simState.gust_active_kts = 0;
       }
 
-      const ambientWindKts = simState.wind_base_kts + simState.gust_active_kts;
-      // Compute world Y coordinates of Bow section (+0.28*LOA) and Stern section (-0.28*LOA)
-      const cosPsi = Math.cos(simState.psi_rad);
-      const sinPsi = Math.sin(simState.psi_rad);
-      const bowWorldY = simState.y_m + cosPsi * (pkg.loa_m * 0.28);
-      const sternWorldY = simState.y_m - cosPsi * (pkg.loa_m * 0.28);
+      if (simState.stochastic_gusts && simState.wind_base_kts > 0.2) {
+        const t = simState.time_s;
+        const targetOuKts = simState.wind_base_kts * 0.16 * (Math.sin(t * 0.73) * 0.65 + Math.cos(t * 1.41) * 0.35);
+        const targetOuDeg = 6.5 * Math.sin(t * 0.47 + 1.1);
+        simState.ou_wind_kts += (targetOuKts - simState.ou_wind_kts) * Math.min(1, dt / 1.8);
+        simState.ou_wind_deg += (targetOuDeg - simState.ou_wind_deg) * Math.min(1, dt / 2.5);
+      } else {
+        simState.ou_wind_kts = 0;
+        simState.ou_wind_deg = 0;
+      }
 
-      // CB-01 Spatial Wind Shadow: The neighboring 52-ft flybridge yacht sits alongside the slip from Y = 0 to Y = SLIP_LENGTH_M + 1.5m.
-      // Any hull section inside Y < SLIP_LENGTH_M + 1.2m enters the 52' yacht's wind shadow (wind drops to 20% of ambient)!
-      const shadowBoundaryY = SLIP_LENGTH_M + 1.2;
-      const bowExposure = bowWorldY < shadowBoundaryY ? Math.max(0.20, (bowWorldY - (shadowBoundaryY - 4.0)) / 4.0) : 1.0;
-      const sternExposure = sternWorldY < shadowBoundaryY ? Math.max(0.20, (sternWorldY - (shadowBoundaryY - 4.0)) / 4.0) : 1.0;
+      const ambientWindKts = Math.max(0, simState.wind_base_kts + simState.ou_wind_kts + simState.gust_active_kts);
+      const effWindFromDeg = simState.wind_from_deg + simState.ou_wind_deg;
 
-      simState.bow_wind_kts = ambientWindKts * Math.min(1, Math.max(0.2, bowExposure));
-      simState.stern_wind_kts = ambientWindKts * Math.min(1, Math.max(0.2, sternExposure));
+      const cosPsi = cosPsi0;
+      const sinPsi = sinPsi0;
+      const bowExposure = getLocalWindExposure(bowWx0, bowWy0);
+      const sternExposure = getLocalWindExposure(sternWx0, sternWy0);
 
-      // Wind vector in world coordinates (Wind FROM 270° West blows toward +X East)
-      const windToRad = ((simState.wind_from_deg + 180) * Math.PI) / 180;
+      simState.bow_wind_kts = ambientWindKts * bowExposure;
+      simState.stern_wind_kts = ambientWindKts * sternExposure;
+
+      // Wind vector in world coordinates (Wind FROM effWindFromDeg blows toward effWindFromDeg + 180°)
+      const windToRad = ((effWindFromDeg + 180) * Math.PI) / 180;
       const wx_world = Math.sin(windToRad);
       const wy_world = Math.cos(windToRad);
 
-      // Project wind into vessel body frame (Ahead +u, Starboard +v)
-      // At psi = 0 (Bow North +Y, Stern South -Y): Ahead is (0, 1), Starboard is (1, 0)
       const w_ahead_unit = wx_world * sinPsi + wy_world * cosPsi;
       const w_stbd_unit = wx_world * cosPsi - wy_world * sinPsi;
 
       const rho_air = 1.225;
-      const v_bow_mps = simState.bow_wind_kts * 0.51444;
-      const v_stern_mps = simState.stern_wind_kts * 0.51444;
+      // High-speed apparent wind relief above 2.5 m/s ground speed so 50-kt wind + 50-kt current remains physically bounded
+      const sogNow = Math.hypot(simState.u_mps, simState.v_mps);
+      const appRelief = sogNow > 2.5
+        ? Math.max(0, 1.0 - ((simState.u_mps * w_ahead_unit + simState.v_mps * w_stbd_unit) / Math.max(1.0, ambientWindKts * 0.51444 + 0.1)))
+        : 1.0;
+
+      const v_bow_mps = simState.bow_wind_kts * 0.51444 * Math.min(1.5, Math.max(0, appRelief));
+      const v_stern_mps = simState.stern_wind_kts * 0.51444 * Math.min(1.5, Math.max(0, appRelief));
 
       const q_bow = 0.5 * rho_air * v_bow_mps * v_bow_mps;
       const q_stern = 0.5 * rho_air * v_stern_mps * v_stern_mps;
@@ -2414,51 +3140,82 @@
       const Fx_aero = 0.5 * (q_bow + q_stern) * pkg.aero.frontal_area_m2 * pkg.aero.cd_0 * w_ahead_unit;
       const Fy_aero = Fy_aero_bow + Fy_aero_stern;
 
-      // Split Bow/Stern Wind Moment + Forward CE Weathercocking Moment (Bow blows downwind faster than stern!)
       const armFwd = pkg.lwl_m * 0.24;
       const armAft = -pkg.lwl_m * 0.22;
       const Mz_aero = Fy_aero_bow * armFwd + Fy_aero_stern * armAft + (Fy_aero_bow + Fy_aero_stern) * pkg.aero.effective_aero_lever_arm_m * 0.55;
 
-      // Update Joystick Saturation Percentage
+      // Update Joystick Saturation Percentage (Wind + Water Current Sway Load vs. HMEX Authority)
+      const d = pkg.hydrodynamic_damping;
+      const p = pkg.pivot_point_and_coupling;
+      const m = pkg.mass_and_inertia;
+
       if (pkg.joystick.enabled && Math.abs(simState.joy_x) > 0.05) {
-        simState.joy_saturation_pct = Math.min(100, Math.round((Math.abs(Fy_aero) / pkg.joystick.max_sway_force_n) * 100));
+        const curSwayLoad = Math.abs(d.sway_linear_yv * v_cur_eff0 + d.sway_quadratic_yvv * Math.abs(v_cur_eff0) * v_cur_eff0);
+        simState.joy_saturation_pct = Math.min(100, Math.round(((Math.abs(Fy_aero) + curSwayLoad) / pkg.joystick.max_sway_force_n) * 100));
       } else {
         simState.joy_saturation_pct = 0;
       }
 
-      // 7. Hydrodynamic Damping & Apparent Pivot-Point Migration
-      const d = pkg.hydrodynamic_damping;
-      const p = pkg.pivot_point_and_coupling;
-      const asternMult = simState.u_mps < 0 ? d.surge_astern_drag_mult : 1.0;
-
-      const Fx_hydro = -d.surge_linear_xu * simState.u_mps - d.surge_quadratic_xuu * Math.abs(simState.u_mps) * simState.u_mps * asternMult;
-      const Fy_hydro = -d.sway_linear_yv * simState.v_mps - d.sway_quadratic_yvv * Math.abs(simState.v_mps) * simState.v_mps
-                       - p.yaw_to_sway_coupling_yr * simState.r_radps * 0.25;
-      const Mz_hydro = -d.yaw_linear_nr * simState.r_radps - d.yaw_quadratic_nrr * Math.abs(simState.r_radps) * simState.r_radps
-                       + p.munk_moment_sway_to_yaw_nv * simState.v_mps * simState.u_mps * 0.35;
-
-      // Apparent Pivot Point Longitudinal Migration
-      const uFrac = Math.max(-1, Math.min(1, simState.u_mps / p.pivot_migration_saturation_speed_mps));
+      // 7 & 8. Hydrodynamic Damping (STW), Slip-Mouth Current Shear & Adaptive Sub-Stepped 3-DOF Integration (0–50 kt Safe!)
+      const uFrac = Math.max(-1, Math.min(1, u_rel0 / p.pivot_migration_saturation_speed_mps));
       simState.pivot_x_m = p.clr_at_rest_from_cg_m + (uFrac >= 0 ? uFrac * p.pivot_forward_max_offset_m : -uFrac * p.pivot_astern_max_offset_m);
 
-      // 8. 3-DOF Acceleration & Velocity Integration
-      const m = pkg.mass_and_inertia;
-      const du = (Fx_prop + Fx_joy + Fx_aero + Fx_hydro) / m.effective_mass_surge_kg;
-      const dv = (Fy_prop + Fy_thruster + Fy_joy + Fy_aero + Fy_hydro) / m.effective_mass_sway_kg;
-      const dr = (Mz_prop + Mz_thruster + Mz_joy + Mz_aero + Mz_hydro) / m.effective_yaw_inertia_kg_m2;
+      const maxRelMps = Math.max(Math.abs(u_rel0), Math.abs(v_rel0), ambientWindKts * 0.51444 * 0.20);
+      const subSteps = maxRelMps <= 3.5 ? 1 : Math.min(24, Math.ceil(maxRelMps / 1.8));
+      const subDt = dt / subSteps;
 
-      simState.u_mps += du * dt;
-      simState.v_mps += dv * dt;
-      simState.r_radps += dr * dt;
+      for (let step = 0; step < subSteps; step++) {
+        const cP = subSteps === 1 ? cosPsi : Math.cos(simState.psi_rad);
+        const sP = subSteps === 1 ? sinPsi : Math.sin(simState.psi_rad);
 
-      // World Position Update
-      // Ahead (+u) is along (sinPsi, cosPsi); Starboard (+v) is along (cosPsi, -sinPsi)
-      const vx_world = simState.u_mps * sinPsi + simState.v_mps * cosPsi;
-      const vy_world = simState.u_mps * cosPsi - simState.v_mps * sinPsi;
+        let u_cur_s = u_cur_cg0;
+        let v_cur_bow_s = v_cur_bow0;
+        let v_cur_stern_s = v_cur_stern0;
+        if (subSteps > 1 && simState.current_base_kts > 0.001) {
+          const bC = getLocalWaterCurrentWorld(simState.x_m + sP * sampleArmM, simState.y_m + cP * sampleArmM);
+          const mC = getLocalWaterCurrentWorld(simState.x_m, simState.y_m);
+          const sC = getLocalWaterCurrentWorld(simState.x_m - sP * sampleArmM, simState.y_m - cP * sampleArmM);
+          u_cur_s = mC.cx * sP + mC.cy * cP;
+          v_cur_bow_s = bC.cx * cP - bC.cy * sP;
+          v_cur_stern_s = sC.cx * cP - sC.cy * sP;
+        }
+        const v_cur_s = 0.5 * (v_cur_bow_s + v_cur_stern_s);
 
-      simState.x_m += vx_world * dt;
-      simState.y_m += vy_world * dt;
-      simState.psi_rad += simState.r_radps * dt;
+        const u_rel = simState.u_mps - u_cur_s;
+        const v_rel = simState.v_mps - v_cur_s;
+        const asternMult = u_rel < 0 ? d.surge_astern_drag_mult : 1.0;
+
+        const Fx_hydro = -d.surge_linear_xu * u_rel - d.surge_quadratic_xuu * Math.abs(u_rel) * u_rel * asternMult;
+        const Fy_hydro = -d.sway_linear_yv * v_rel - d.sway_quadratic_yvv * Math.abs(v_rel) * v_rel
+                         - p.yaw_to_sway_coupling_yr * simState.r_radps * 0.25;
+        const Mz_hydro = -d.yaw_linear_nr * simState.r_radps - d.yaw_quadratic_nrr * Math.abs(simState.r_radps) * simState.r_radps
+                         + p.munk_moment_sway_to_yaw_nv * v_rel * u_rel * 0.35;
+
+        // Slip-mouth differential cross-current shear yaw moment (identically 0 in uniform or zero current!)
+        let Mz_cur_shear = 0.0;
+        if (Math.abs(v_cur_bow_s - v_cur_stern_s) > 1e-5) {
+          const vr_bow = simState.v_mps - v_cur_bow_s;
+          const vr_stern = simState.v_mps - v_cur_stern_s;
+          const fy_half_bow = -0.5 * (d.sway_linear_yv * vr_bow + d.sway_quadratic_yvv * Math.abs(vr_bow) * vr_bow);
+          const fy_half_stern = -0.5 * (d.sway_linear_yv * vr_stern + d.sway_quadratic_yvv * Math.abs(vr_stern) * vr_stern);
+          Mz_cur_shear = sampleArmM * (fy_half_bow - fy_half_stern);
+        }
+
+        const du = (Fx_prop + Fx_joy + Fx_aero + Fx_hydro) / m.effective_mass_surge_kg;
+        const dv = (Fy_prop + Fy_thruster + Fy_joy + Fy_aero + Fy_hydro) / m.effective_mass_sway_kg;
+        const dr = (Mz_prop + Mz_thruster + Mz_joy + Mz_aero + Mz_hydro + Mz_cur_shear) / m.effective_yaw_inertia_kg_m2;
+
+        simState.u_mps += du * subDt;
+        simState.v_mps += dv * subDt;
+        simState.r_radps += dr * subDt;
+
+        const vx_world = simState.u_mps * sP + simState.v_mps * cP;
+        const vy_world = simState.u_mps * cP - simState.v_mps * sP;
+
+        simState.x_m += vx_world * subDt;
+        simState.y_m += vy_world * subDt;
+        simState.psi_rad += simState.r_radps * subDt;
+      }
 
       // Visual Roll & Pitch Spring (with Dynamic Roll Oscillator for Piling Impact Kick!)
       const targetRoll = Math.max(-0.18, Math.min(0.18, (Fy_thruster + Fy_aero * 0.6 - Fy_prop * 0.4) / 28000));
@@ -4411,20 +5168,23 @@
         }
       }
 
-      // 3. Fairway-to-Slip Wind-Shadow Boundary Zone on Water Surface (CB-01)
-      if (overlays.windShadow && (simState.wind_base_kts + simState.gust_active_kts) > 0.5) {
+      // 3. Fairway-to-Slip Wind-Shadow & Water Current Shear Boundary Zone on Water Surface
+      const activeWindNow = Math.max(0, simState.wind_base_kts + simState.ou_wind_kts + simState.gust_active_kts);
+      const activeCurNow = simState.current_base_kts;
+      if (overlays.windShadow && simState.marina_sheltering && (activeWindNow > 0.2 || activeCurNow > 0.05)) {
         const shadowY = SLIP_LENGTH_M + 1.2;
         drawPoly3D([
           { x: -9.5, y: 0.15,    z: 0.02 },
           { x:  9.5, y: 0.15,    z: 0.02 },
           { x:  9.5, y: shadowY, z: 0.02 },
           { x: -9.5, y: shadowY, z: 0.02 }
-        ], "rgba(14, 165, 233, 0.07)", "rgba(245, 158, 11, 0.50)", 1.4);
-        drawLine3D({ x: -12, y: shadowY, z: 0.04 }, { x: 12, y: shadowY, z: 0.04 }, "#f59e0b", 2.0, [8, 6]);
+        ], "rgba(14, 165, 233, 0.07)", activeCurNow > 0.1 ? "rgba(34, 211, 238, 0.50)" : "rgba(245, 158, 11, 0.50)", 1.4);
+        drawLine3D({ x: -12, y: shadowY, z: 0.04 }, { x: 12, y: shadowY, z: 0.04 }, activeCurNow > 0.1 ? "#22d3ee" : "#f59e0b", 2.0, [8, 6]);
+        const curNote = activeCurNow > 0.05 ? ` · CURRENT ${activeCurNow.toFixed(1)} kt → SLIP SLACK ${(activeCurNow * 0.18).toFixed(1)} kt` : "";
         hudLabelsOut.push({
           wx: 5.8, wy: shadowY, wz: 0.35,
-          text: `▲ OPEN FAIRWAY WIND (${(simState.wind_base_kts + simState.gust_active_kts).toFixed(0)} kt) / ▼ 52' YACHT LEE SHADOW (${simState.stern_wind_kts.toFixed(0)} kt)`,
-          color: "#fbbf24", font: "bold 10.5px 'JetBrains Mono', monospace"
+          text: `▲ FAIRWAY (${activeWindNow.toFixed(0)} kt WIND${curNote}) / ▼ SHELTERED SLIP LEE (${simState.stern_wind_kts.toFixed(0)} kt)`,
+          color: activeCurNow > 0.1 ? "#67e8f9" : "#fbbf24", font: "bold 10.5px 'JetBrains Mono', monospace"
         });
       }
     }
@@ -4432,15 +5192,40 @@
     // Enqueue 3D Vessel Force Arrows & Close-Quarters Rub-Rail Clearance Sightlines into the Sorted 3D Scene Queue
     function enqueueBoatVectorAndClearanceOverlays3D(pkg) {
       const zDeckMid = pkg.id === "cruiser-52-2023" ? 1.58 : (pkg.id === "pursuit-s358-2023" ? 1.18 : 0.90);
+      const activeWindNow = Math.max(0, simState.wind_base_kts + simState.ou_wind_kts + simState.gust_active_kts);
+      const activeCurNow = simState.current_base_kts;
 
-      // 1. Split Bow vs Stern Wind Force Arrows
-      if (overlays.windShadow && (simState.wind_base_kts + simState.gust_active_kts) > 0.5) {
-        const bowW = boatToWorld(pkg.loa_m * 0.28, 0, zDeckMid + 0.15);
-        const sternW = boatToWorld(-pkg.loa_m * 0.28, 0, zDeckMid + 0.15);
-        const bowLen = (simState.bow_wind_kts / 16) * 3.8;
-        const sternLen = (simState.stern_wind_kts / 16) * 3.8;
-        enqueueLine3D({ x: bowW.x - bowLen, y: bowW.y, z: bowW.z }, bowW, "#f59e0b", 3.2, [], -0.08, "overlay", "ov_wind_bow");
-        enqueueLine3D({ x: sternW.x - sternLen, y: sternW.y, z: sternW.z }, sternW, "#38bdf8", 2.4, [], -0.08, "overlay", "ov_wind_stern");
+      // 1. True 360° Split Bow vs Stern Wind Force Arrows & Waterline Current Vectors
+      if (overlays.windShadow && (activeWindNow > 0.2 || activeCurNow > 0.05)) {
+        if (activeWindNow > 0.2) {
+          const windToRad = ((simState.wind_from_deg + simState.ou_wind_deg + 180) * Math.PI) / 180;
+          const wDx = Math.sin(windToRad);
+          const wDy = Math.cos(windToRad);
+          const bowW = boatToWorld(pkg.loa_m * 0.28, 0, zDeckMid + 0.15);
+          const sternW = boatToWorld(-pkg.loa_m * 0.28, 0, zDeckMid + 0.15);
+          const bowLen = Math.min(6.5, (simState.bow_wind_kts / 16) * 3.8);
+          const sternLen = Math.min(6.5, (simState.stern_wind_kts / 16) * 3.8);
+          enqueueLine3D({ x: bowW.x - wDx * bowLen, y: bowW.y - wDy * bowLen, z: bowW.z }, bowW, "#f59e0b", 3.2, [], -0.08, "overlay", "ov_wind_bow");
+          enqueueLine3D({ x: sternW.x - wDx * sternLen, y: sternW.y - wDy * sternLen, z: sternW.z }, sternW, "#fbbf24", 2.4, [], -0.08, "overlay", "ov_wind_stern");
+        }
+        if (activeCurNow > 0.05) {
+          const bowC = boatToWorld(pkg.loa_m * 0.28, 0, 0.16);
+          const sternC = boatToWorld(-pkg.loa_m * 0.28, 0, 0.16);
+          const bFlow = getLocalWaterCurrentWorld(bowC.x, bowC.y);
+          const sFlow = getLocalWaterCurrentWorld(sternC.x, sternC.y);
+          const bMag = Math.hypot(bFlow.cx, bFlow.cy);
+          const sMag = Math.hypot(sFlow.cx, sFlow.cy);
+          if (bMag > 0.01) {
+            const bLen = Math.min(6.2, 0.9 + (bFlow.magKts / 2.5) * 2.8);
+            const ux = bFlow.cx / bMag, uy = bFlow.cy / bMag;
+            enqueueLine3D(bowC, { x: bowC.x + ux * bLen, y: bowC.y + uy * bLen, z: bowC.z }, "#06b6d4", 3.5, [], -0.06, "overlay", "ov_cur_bow");
+          }
+          if (sMag > 0.01) {
+            const sLen = Math.min(6.2, 0.6 + (sFlow.magKts / 2.5) * 2.8);
+            const ux = sFlow.cx / sMag, uy = sFlow.cy / sMag;
+            enqueueLine3D(sternC, { x: sternC.x + ux * sLen, y: sternC.y + uy * sLen, z: sternC.z }, "#2dd4bf", 2.6, [], -0.06, "overlay", "ov_cur_stern");
+          }
+        }
       }
 
       // 2. Heading vs Course-Over-Ground Vectors + Close-Quarters Rub-Rail-to-Piling/Pier Air-Gap Sightlines!
@@ -4474,12 +5259,56 @@
       }
     }
 
+    // Animated 3D Marina Water-Surface Current Drift Particles (Makes River/Channel Current & Slip Slack Water Visible!)
+    const WATER_DRIFT_PARTICLES = Array.from({ length: 78 }, (_, idx) => ({
+      x: -26 + ((idx * 13.7) % 52),
+      y: 2.0 + ((idx * 7.9) % 36.5),
+      phase: (idx * 0.37) % 1.0
+    }));
+
+    function stepAndDrawWaterCurrentParticles3D(dtRender, W, H) {
+      if (simState.current_base_kts <= 0.04) return;
+      const visualSpeedScale = 1.35;
+      for (let i = 0; i < WATER_DRIFT_PARTICLES.length; i++) {
+        const pt = WATER_DRIFT_PARTICLES[i];
+        const flow = getLocalWaterCurrentWorld(pt.x, pt.y);
+        if (!simPaused) {
+          pt.x += flow.cx * visualSpeedScale * dtRender;
+          pt.y += flow.cy * visualSpeedScale * dtRender;
+          if (pt.x > 27) pt.x -= 54;
+          else if (pt.x < -27) pt.x += 54;
+          if (pt.y > 39.2) pt.y = 2.0 + (pt.y - 39.2);
+          else if (pt.y < 1.2) pt.y = 39.0 - (1.2 - pt.y);
+        }
+
+        const mag = Math.hypot(flow.cx, flow.cy);
+        if (mag < 0.02) continue;
+        const ux = flow.cx / mag, uy = flow.cy / mag;
+        const streakLen = Math.min(3.6, 0.55 + flow.magKts * 0.55);
+        const alpha = Math.min(0.72, 0.20 + Math.min(1, flow.magKts / 4.0) * 0.50);
+
+        drawLine3D(
+          { x: pt.x - ux * streakLen, y: pt.y - uy * streakLen, z: 0.025 },
+          { x: pt.x, y: pt.y, z: 0.025 },
+          `rgba(34, 211, 238, ${alpha.toFixed(2)})`,
+          1.8
+        );
+        const headScr = project3D(pt.x, pt.y, 0.025, W, H);
+        if (headScr) {
+          ctx.fillStyle = `rgba(103, 232, 249, ${Math.min(0.9, alpha + 0.15).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(headScr.x, headScr.y, 2.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
     function zPivotHeight(pkg) {
       return pkg.id === "cruiser-52-2023" ? 1.88 : (pkg.id === "pursuit-s358-2023" ? 1.46 : 1.12);
     }
 
     // Master 60 FPS Render Loop (Strict 3-Pass Pipeline: Water Surface -> Exact Ray-Resolved 3D Solids -> Crisp HUD Labels)
-    function renderScene3D() {
+    function renderScene3D(frameDt = 0.016) {
       const rect = canvas.parentElement.getBoundingClientRect();
       if (canvas.width !== Math.floor(rect.width) || canvas.height !== Math.floor(rect.height)) {
         canvas.width = Math.floor(rect.width);
@@ -4503,12 +5332,14 @@
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, W, H);
 
+      // 1. Draw GPYC Marina Basin Water Micro-Ripple Grid + Animated 3D Water Current Flow Streaks
       for (let gx = -27; gx <= 27; gx += 3) {
         drawLine3D({ x: gx, y: 0, z: 0 }, { x: gx, y: 42, z: 0 }, "rgba(56, 189, 248, 0.07)", 1);
       }
       for (let gy = 0; gy <= 42; gy += 3) {
         drawLine3D({ x: -27, y: gy, z: 0 }, { x: 27, y: gy, z: 0 }, "rgba(56, 189, 248, 0.07)", 1);
       }
+      stepAndDrawWaterCurrentParticles3D(frameDt, W, H);
 
       drawWaterSurfaceCoaching3D(pkg, hudWorldLabels);
 
@@ -4738,14 +5569,24 @@
       const pkg = BOAT_PACKAGES[activeBoatKey];
       const sogMps = Math.hypot(simState.u_mps, simState.v_mps);
       const sogKts = sogMps * 1.94384;
-      const surgeFps = simState.u_mps * 3.28084;
+      const stwKts = simState.stw_kts || 0;
 
       const phaseEl = document.getElementById("hudPhaseText");
       if (phaseEl) phaseEl.textContent = simState.maneuver_stage;
 
+      // USCG Authority Exceeded / Go-Around Advisory Banner
+      const authBanner = document.getElementById("hudAuthorityBanner");
+      if (simState.authority_exceeded) {
+        authBanner.classList.remove("hidden");
+        document.getElementById("hudAuthorityPct").textContent = `${simState.authority_load_pct}% Authority`;
+        document.getElementById("hudAuthorityText").textContent = simState.authority_reason;
+      } else {
+        authBanner.classList.add("hidden");
+      }
+
       document.getElementById("hudSog").textContent = `${sogKts.toFixed(2)} kt`;
-      document.getElementById("hudSurgeDir").textContent =
-        `${Math.abs(surgeFps).toFixed(1)} ft/s ${simState.u_mps >= -0.02 ? (simState.u_mps > 0.02 ? "Ahead" : "Dead") : "Astern"}`;
+      const dirWord = simState.u_mps >= -0.02 ? (simState.u_mps > 0.02 ? "Ahead" : "Dead") : "Astern";
+      document.getElementById("hudSurgeDir").textContent = `STW ${stwKts.toFixed(2)} kt · ${dirWord}`;
 
       const hdgDeg = ((simState.psi_rad * 180) / Math.PI % 360 + 360) % 360;
       const crabDeg = sogMps > 0.08 ? (Math.atan2(simState.v_mps, Math.abs(simState.u_mps) + 0.01) * 180) / Math.PI : 0;
@@ -4781,17 +5622,33 @@
         cFrc.textContent = "0 lbf";
       }
 
-      const totalWind = simState.wind_base_kts + simState.gust_active_kts;
-      document.getElementById("hudWindBase").textContent = `${totalWind.toFixed(1)} kt @ ${simState.wind_from_deg.toFixed(0)}°`;
+      const totalWind = Math.max(0, simState.wind_base_kts + simState.ou_wind_kts + simState.gust_active_kts);
+      const effWindDeg = normalizeDeg360(simState.wind_from_deg + simState.ou_wind_deg);
+      const wDegStr = String(Math.round(effWindDeg)).padStart(3, "0");
+      const cDegStr = String(Math.round(simState.current_set_deg)).padStart(3, "0");
+
+      document.getElementById("hudWindBase").textContent = `${totalWind.toFixed(1)} kt @ ${wDegStr}° ${degToCardinal8(effWindDeg)}`;
       document.getElementById("hudBowWind").textContent = `${simState.bow_wind_kts.toFixed(1)} kt`;
       document.getElementById("hudSternWind").textContent = `${simState.stern_wind_kts.toFixed(1)} kt`;
+
+      document.getElementById("hudCurrentBase").textContent = `${simState.current_base_kts.toFixed(1)} kt → ${cDegStr}° ${degToCardinal8(simState.current_set_deg)}`;
+      document.getElementById("hudBowCurrent").textContent = `${simState.bow_current_kts.toFixed(1)} kt`;
+      document.getElementById("hudSternCurrent").textContent = `${simState.stern_current_kts.toFixed(1)} kt`;
+
+      document.getElementById("topEnvSummaryText").textContent =
+        `💨 ${totalWind.toFixed(1)}kt @ ${wDegStr}° · 🌊 ${simState.current_base_kts.toFixed(1)}kt → ${cDegStr}°`;
+
+      const envWin = document.getElementById("envConfigWindow");
+      if (envWin && !envWin.className.includes("hidden")) {
+        drawEnvCompassRose();
+      }
 
       // Ring Buffer Fill Bar (15s = 750 slots)
       const bufSec = Math.min(15.0, ringCount / 50);
       document.getElementById("hudBufferFill").textContent = `${bufSec.toFixed(1)}s / 15.0s ready`;
       document.getElementById("hudBufferBar").style.width = `${(bufSec / 15) * 100}%`;
 
-      // Bow Thruster AGM Duty Cycle & Speed Fade Meter
+      // Bow Thruster AGM Duty Cycle & Speed Fade Meter (uses Speed Through Water!)
       if (pkg.thruster.installed) {
         const remPct = Math.max(0, 100 - (simState.thruster_continuous_s / pkg.thruster.cutout_s) * 100);
         const bar = document.getElementById("barThrusterDuty");
@@ -4807,7 +5664,7 @@
           bar.className = "h-full bg-emerald-400 transition-all duration-100";
         }
 
-        const speedKts = sogKts;
+        const speedKts = stwKts;
         let effPct = 100;
         if (speedKts > pkg.thruster.full_eff_kts) {
           const span = pkg.thruster.zero_eff_kts - pkg.thruster.full_eff_kts;
@@ -4863,7 +5720,7 @@
         }
       }
 
-      renderScene3D();
+      renderScene3D(frameDt);
       updateTelemetryHUD();
       requestAnimationFrame(mainLoop);
     }
