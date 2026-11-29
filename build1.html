@@ -123,10 +123,10 @@
         <option value="CB-03">CB-03: 20-kt Beam Wind HMEX Joystick Saturation</option>
         <option value="CR-01">CR-01: 1.8-kt St. Clair Fairway Current + Slip Shear</option>
         <option value="CR-02">CR-02: Opposing 16-kt W Wind vs. 2.0-kt W Current</option>
-        <option value="TC-SANDBOX">Sandbox: Custom 360° Wind &amp; Current (0–50 kt)</option>
+        <option value="TC-SANDBOX">Sandbox: Custom 360° Wind (0–50 kt) &amp; Current (0–5 kt)</option>
       </select>
 
-      <button id="btnEnvConfigTop" onclick="toggleEnvConfigWindow()" title="Open Environment Configuration Window — 360° Wind &amp; Current, 0–50 Knots (Shortcut: V)" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-cyan-950/80 hover:bg-cyan-900/80 text-cyan-200 border border-cyan-400/50 font-bold text-xs shadow-sm transition">
+      <button id="btnEnvConfigTop" onclick="toggleEnvConfigWindow()" title="Open Environment Configuration Window — 360° Wind (0–50 kt) &amp; Current (0–5 kt) (Shortcut: V)" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-cyan-950/80 hover:bg-cyan-900/80 text-cyan-200 border border-cyan-400/50 font-bold text-xs shadow-sm transition">
         <span id="topEnvSummaryText" class="mono text-[11px]">💨 14.0kt @ 270° · 🌊 0.0kt → 090°</span>
         <span class="px-1 py-0.2 rounded bg-cyan-400/20 text-cyan-200 text-[9.5px] font-extrabold uppercase">⚙ Env [V]</span>
       </button>
@@ -356,7 +356,7 @@
       <!-- Draggable Title Bar -->
       <div id="envWindowDragBar" class="flex items-center justify-between px-4 py-2.5 bg-[#111b2a] border-b border-slate-800 rounded-t-2xl cursor-move">
         <div class="flex items-center gap-2">
-          <span class="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-[10px] font-extrabold mono uppercase">360° · 0–50 kt</span>
+          <span class="px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-[10px] font-extrabold mono uppercase">360° · W 0–50 / C 0–5 kt</span>
           <h2 class="text-xs sm:text-sm font-extrabold text-white tracking-tight">Environment Configuration — Wind &amp; Water Current</h2>
           <span id="envModalLockBadge" class="hidden px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[9.5px] mono font-bold">🔒 Locked Across Resets</span>
         </div>
@@ -464,7 +464,7 @@
             </div>
           </div>
 
-          <!-- 2. WATER CURRENT CONFIGURATION CARD (0-360° Setting TOWARD, 0.0-50.0 Knots w/ Fine 0-6 kt Precision) -->
+          <!-- 2. WATER CURRENT CONFIGURATION CARD (0-360° Setting TOWARD, 0.0-5.0 Knots Linear 0.1-kt Precision) -->
           <div class="bg-[#09101a] border border-cyan-500/35 rounded-xl p-2.5">
             <div class="flex items-center justify-between mb-1.5">
               <div class="flex items-center gap-1.5">
@@ -474,32 +474,32 @@
               <span id="envCurSummaryBadge" class="text-xs font-extrabold mono text-white bg-cyan-500/15 border border-cyan-400/40 px-2 py-0.5 rounded">0.0 kt → 090° (E)</span>
             </div>
 
-            <!-- Current Speed: Non-Linear Precision Slider (0-6 kt fine lower half, 6-50 kt upper half) + Exact Numeric Input -->
+            <!-- Current Speed: Linear 0.0-5.0 kt Precision Slider (0.1-kt step) + Exact Numeric Input -->
             <div class="mb-2">
               <div class="flex items-center justify-between text-[10px] text-slate-300 mb-1">
-                <span class="font-semibold">Current Drift Speed (<span class="mono text-cyan-300">0.0 – 50.0 kt</span> · <span class="text-slate-400">fine 0.1-kt scale 0–6 kt</span>)</span>
+                <span class="font-semibold">Current Drift Speed (<span class="mono text-cyan-300">0.0 – 5.0 kt</span> · <span class="text-slate-400">0.1-kt precision</span>)</span>
                 <div class="flex items-center gap-1">
                   <button onclick="stepCurrentSpeed(-0.2)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] mono font-bold text-slate-200">-0.2</button>
-                  <input id="envCurSpeedInput" type="number" min="0" max="50" step="0.1" value="0.0" onchange="setCustomCurrent(this.value, null)" class="w-16 bg-[#05090f] border border-slate-700 focus:border-cyan-400 rounded px-1.5 py-0.5 text-right text-xs mono font-extrabold text-cyan-200 focus:outline-none" />
+                  <input id="envCurSpeedInput" type="number" min="0" max="5" step="0.1" value="0.0" onchange="setCustomCurrent(this.value, null)" class="w-16 bg-[#05090f] border border-slate-700 focus:border-cyan-400 rounded px-1.5 py-0.5 text-right text-xs mono font-extrabold text-cyan-200 focus:outline-none" />
                   <span class="text-[10px] mono text-slate-400">kt</span>
                   <button onclick="stepCurrentSpeed(0.2)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] mono font-bold text-slate-200">+0.2</button>
                 </div>
               </div>
-              <input id="envCurSpeedSlider" type="range" min="0" max="1000" step="1" value="0" oninput="onCurrentNonLinearSlider(this.value)" class="helm-slider w-full" />
+              <input id="envCurSpeedSlider" type="range" min="0" max="5" step="0.1" value="0" oninput="onCurrentNonLinearSlider(this.value)" class="helm-slider w-full" />
               <div class="flex justify-between text-[8.5px] mono text-slate-500 px-0.5 mt-0.5">
                 <span>0.0 kt</span>
-                <span>3.0 kt</span>
-                <span class="text-cyan-400/80">6.0 kt (Mid)</span>
-                <span>22 kt</span>
-                <span>50.0 kt</span>
+                <span>1.0 kt</span>
+                <span class="text-cyan-400/80">2.5 kt</span>
+                <span>4.0 kt</span>
+                <span>5.0 kt</span>
               </div>
               <div class="grid grid-cols-6 gap-1 mt-1">
                 <button onclick="setCustomCurrent(0, null)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-slate-300">0.0 Slack</button>
-                <button onclick="setCustomCurrent(0.8, null)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-cyan-200">0.8 Gentle</button>
-                <button onclick="setCustomCurrent(1.8, null)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-cyan-300 font-bold">1.8 River</button>
-                <button onclick="setCustomCurrent(3.2, null)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-cyan-300">3.2 Strong</button>
-                <button onclick="setCustomCurrent(8.0, null)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-amber-300">8.0 Rapids</button>
-                <button onclick="setCustomCurrent(50.0, null)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-rose-400 font-bold">50.0 Max</button>
+                <button onclick="setCustomCurrent(0.5, null)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-cyan-200">0.5 Light</button>
+                <button onclick="setCustomCurrent(1.2, null)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-cyan-300 font-bold">1.2 Marina</button>
+                <button onclick="setCustomCurrent(2.0, null)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-cyan-300">2.0 River</button>
+                <button onclick="setCustomCurrent(3.5, null)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-amber-300">3.5 Strong</button>
+                <button onclick="setCustomCurrent(5.0, null)" class="py-0.5 rounded bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[9.5px] mono text-rose-400 font-bold">5.0 Max</button>
               </div>
             </div>
 
@@ -1720,25 +1720,15 @@
       return dirs[idx];
     }
 
-    // Non-linear precision slider mapping for Water Current (0..1000 <-> 0.0..50.0 kt):
-    // Lower half [0..500] -> [0.0 .. 6.0 kt] with fine 0.012 kt resolution;
-    // Upper half [500..1000] -> [6.0 .. 50.0 kt] via smooth power curve.
+    // Linear 0.1-kt precision slider mapping for Water Current (0.0..5.0 kt Michigan max current):
     function sliderToCurrentKnots(sliderVal) {
-      const v = Math.max(0, Math.min(1000, parseFloat(sliderVal) || 0));
-      if (v <= 500) {
-        return Math.round((v / 500) * 6.0 * 10) / 10;
-      }
-      const u = (v - 500) / 500;
-      return Math.min(50.0, Math.round((6.0 + 44.0 * Math.pow(u, 1.65)) * 10) / 10);
+      const v = Math.max(0, Math.min(5.0, parseFloat(sliderVal) || 0));
+      return Math.round(v * 10) / 10;
     }
 
     function currentKnotsToSlider(kts) {
-      const k = Math.max(0, Math.min(50.0, parseFloat(kts) || 0));
-      if (k <= 6.0) {
-        return Math.round((k / 6.0) * 500);
-      }
-      const u = Math.pow((k - 6.0) / 44.0, 1 / 1.65);
-      return Math.round(500 + u * 500);
+      const k = Math.max(0, Math.min(5.0, parseFloat(kts) || 0));
+      return Math.round(k * 10) / 10;
     }
 
     function toggleEnvConfigWindow(forceState) {
@@ -1770,7 +1760,7 @@
 
     function setCustomCurrent(speedKts, setTowardDeg) {
       if (speedKts !== null && speedKts !== undefined && speedKts !== "") {
-        simState.current_base_kts = Math.max(0, Math.min(50.0, parseFloat(speedKts) || 0));
+        simState.current_base_kts = Math.max(0, Math.min(5.0, parseFloat(speedKts) || 0));
       }
       if (setTowardDeg !== null && setTowardDeg !== undefined && setTowardDeg !== "") {
         let d = parseFloat(setTowardDeg);
@@ -2903,7 +2893,7 @@
           const crabTrim = clampVal(Math.atan2(reqCross, Math.max(1.8, driftMag + 0.6, Math.abs(reqAlong))), -maxCrab, maxCrab);
           // For twin-engine hulls when strong wind/current drift is astern: hold station ASTERN rather than swinging broadside 180° in 20.75m fairway!
           const wantSternStem = isFixedInboard
-            ? (driftMag > 1.0 && curMagMps < 2.0 && Math.abs(cBase) < 0.72 && Math.abs(wrapAngleRad(baseStemPsi - s.psi_rad)) > 1.75)
+            ? (driftMag > 1.0 && curMagMps < 1.90 && Math.abs(cBase) < 0.72 && Math.abs(wrapAngleRad(baseStemPsi - s.psi_rad)) > 1.75)
             : (!isSingleIO && (curMagMps > 2.2 || driftMag > 0.85) && Math.abs(cBase) < 0.65 && Math.abs(wrapAngleRad(baseStemPsi - s.psi_rad)) > 1.80);
           if (wantSternStem) {
             sternStemMode = true;
@@ -2932,9 +2922,9 @@
         const bowY = s.y_m + halfLoa * cosP;
         const sternY = s.y_m - halfLoa * cosP;
         const wallCosLim = isFixedInboard ? 0.18 : (isSingleIO ? 0.35 : 0.25);
-        const wallYPad = isFixedInboard ? 32.2 : 31.6;
-        const wallYSouth = isFixedInboard ? 19.0 : 19.6;
-        const headingIntoNorth = (!sternStemMode || (isFixedInboard && s.u_mps > -0.35)) && ((bowY > wallYPad && cosP > wallCosLim) || (s.y_m > (isFixedInboard ? 28.2 : 28.4) && cosP > (isFixedInboard ? 0.25 : 0.45)));
+        const wallYPad = isFixedInboard ? 31.7 : 31.6;
+        const wallYSouth = isFixedInboard ? 19.5 : 19.6;
+        const headingIntoNorth = (!sternStemMode || (isFixedInboard && s.u_mps > -0.35)) && ((bowY > wallYPad && cosP > wallCosLim) || (s.y_m > (isFixedInboard ? 28.2 : 28.4) && cosP > (isFixedInboard ? 0.25 : 0.45)) || (isFixedInboard && s.y_m > 25.5 && cosP > 0.45 && s.u_mps > 2.2));
         const headingIntoSouth = (!sternStemMode || (isFixedInboard && s.u_mps > -0.35)) && ((bowY < wallYSouth && cosP < -wallCosLim) || (s.y_m < (isFixedInboard ? 22.2 : 22.8) && cosP < -(isFixedInboard ? 0.28 : 0.45)));
         const backingIntoNorth = (sternY > (isFixedInboard ? 31.2 : 31.8) && cosP < -0.15) || (isSingleIO && sternY > 30.0 && cosP < -0.15 && vyW > 0.35);
         const backingIntoSouth = sternY < (isFixedInboard ? 17.6 : 19.4) && cosP > 0.15;
@@ -2999,20 +2989,27 @@
             cmdStbd = 0;
           } else if (isSingleIO) {
             cmdWheel = clampVal(turnErr * 98, -maxW, maxW);
-            cmdPort = s.u_mps > 1.8 ? 32 : Math.round(52 + 30 * turnMag);
+            cmdPort = (s.y_m > 25.0 && cosP > 0.45 && vyW > 0.35) ? (s.y_m > 26.5 ? -60 : 0) : (s.u_mps > 1.8 ? 32 : Math.round(52 + 30 * turnMag));
             cmdStbd = 0;
           } else if (isVectoredTwin) {
             const awayFromNorth = s.y_m > 26.0 && vyW > 0.12 && cosP < -0.05;
             const awayFromSouth = s.y_m < 25.0 && vyW < -0.12 && cosP > 0.05;
             const broadsideNorthDanger = s.y_m > 26.6 && vyW > 0.25 && Math.abs(sinP) > 0.45 && cosP >= -0.05;
             const broadsideSouthDanger = s.y_m < 24.4 && vyW < -0.25 && Math.abs(sinP) > 0.45 && cosP <= 0.05;
-            if (broadsideNorthDanger || broadsideSouthDanger) {
-              // Instant 4,800 N HMEX lateral sway away from threatened yacht row while rotating into storm!
+            if ((broadsideNorthDanger || broadsideSouthDanger) && locWindMps < 9.5) {
+              // Below 18.5 kt HMEX saturation: instant 4,800 N lateral sway away from threatened yacht row while rotating!
               const escSignY = broadsideNorthDanger ? -1.0 : 1.0;
               const wantStbd = -escSignY * sinP;
               cmdJoyX = clampVal(wantStbd * 1.0, -1.0, 1.0);
               cmdJoyY = 0.0;
               cmdJoyZ = turnSign * 1.0;
+              if (pkg.thruster.installed && s.stw_kts < 2.2) desiredThr = turnSign;
+            } else if (broadsideNorthDanger || broadsideSouthDanger) {
+              // Above 18.5 kt gale: HMEX saturates, so use velocity-gated split-throttle + wheel to spin bow into storm in place!
+              const hiGale = s.u_mps > 0.85 ? 60 : 95;
+              cmdWheel = turnSign * 30;
+              cmdPort = turnSign > 0 ? hiGale : -98;
+              cmdStbd = turnSign < 0 ? hiGale : -98;
               if (pkg.thruster.installed && s.stw_kts < 2.2) desiredThr = turnSign;
             } else if (awayFromNorth || awayFromSouth) {
               cmdWheel = clampVal(turnErr * 98, -maxW, maxW);

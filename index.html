@@ -1443,7 +1443,7 @@ body.pinning-slide-comment .slide.active {
       </div>
       <button type="button" class="btn" onclick="window.openPitchEnvModal('s2')" style="width:100%;justify-content:space-between;margin-bottom:8px;border-color:var(--accent-border);color:var(--accent);font-size:10.8px;padding:5px 9px;">
         <span>🌊💨 Custom Environment (Wind &amp; Current)</span>
-        <span id="s2CustomEnvBadge" style="font-family:var(--mono);font-size:10px;color:var(--text-strong);">360° · 0–50 kt ⚙</span>
+        <span id="s2CustomEnvBadge" style="font-family:var(--mono);font-size:10px;color:var(--text-strong);">360° · W 0–50 / C 0–5 kt ⚙</span>
       </button>
       <div style="font-size:10.8px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:5px;">Session Coaching Format</div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;" id="s2ModeGroup">
@@ -1899,7 +1899,7 @@ body.pinning-slide-comment .slide.active {
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;">
             <span style="font-size:10.5px;font-weight:700;color:var(--amber);text-transform:uppercase;letter-spacing:0.04em;">Environment (Wind &amp; Current)</span>
             <button type="button" class="btn" onclick="window.openPitchEnvModal('s4')" style="padding:3px 8px;font-size:10.5px;border-color:var(--accent-border);color:var(--accent);font-weight:700;">
-              ⚙ Configure 360° / 0–50 kt
+              ⚙ Configure 360° · W 0–50 / C 0–5 kt
             </button>
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.2px;font-family:var(--mono);color:var(--text);">
@@ -2534,12 +2534,12 @@ body.pinning-slide-comment .slide.active {
 </section>
 
 <!-- =====================================================================
-     FLOATING DRAGGABLE ENVIRONMENT CONFIGURATION WINDOW (360° · 0–50 KT)
+     FLOATING DRAGGABLE ENVIRONMENT CONFIGURATION WINDOW (360° · W 0–50 / C 0–5 KT)
      ===================================================================== -->
 <div id="pitchEnvModal" style="display:none;position:fixed;top:68px;left:50%;transform:translateX(-50%);width:690px;max-width:95vw;max-height:calc(100vh - 84px);overflow-y:auto;background:rgba(21,28,37,0.97);backdrop-filter:blur(14px);border:1px solid var(--accent-border);border-radius:14px;box-shadow:0 24px 64px rgba(0,0,0,0.75);z-index:260;color:var(--text);">
   <div id="pitchEnvDragHdr" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--card-alt);border-bottom:1px solid var(--border);border-radius:14px 14px 0 0;cursor:move;">
     <div style="display:flex;align-items:center;gap:8px;">
-      <span class="badge badge-cyan" style="font-family:var(--mono);">360° · 0–50 KT</span>
+      <span class="badge badge-cyan" style="font-family:var(--mono);">360° · W 0–50 / C 0–5 KT</span>
       <strong style="font-size:13px;color:var(--text-strong);">Environment Configuration — Wind &amp; Water Current</strong>
     </div>
     <div style="display:flex;align-items:center;gap:6px;">
@@ -2609,24 +2609,24 @@ body.pinning-slide-comment .slide.active {
       <!-- 2. Water Current Card -->
       <div style="background:var(--bg);border:1px solid var(--accent-border);border-radius:10px;padding:10px 12px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <strong style="font-size:11.5px;color:var(--accent);text-transform:uppercase;">2. Water Current (Setting TOWARD · 0–50 kt)</strong>
+          <strong style="font-size:11.5px;color:var(--accent);text-transform:uppercase;">2. Water Current (Setting TOWARD · 0–5 kt)</strong>
           <span id="pitchCurBadge" style="font-family:var(--mono);font-size:11px;font-weight:700;color:var(--text-strong);">0.2 kt → 090° (E)</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;">
           <span style="font-size:10.5px;color:var(--muted);width:66px;">Speed (kt)</span>
-          <input type="range" id="pitchCurSpeedRange" min="0" max="1000" step="1" value="17" style="flex:1;">
-          <input type="number" id="pitchCurSpeedNum" min="0" max="50" step="0.1" value="0.2" style="width:62px;background:var(--card);border:1px solid var(--border-hi);color:var(--text-strong);border-radius:5px;padding:2px 5px;font-family:var(--mono);font-size:11.5px;text-align:right;">
+          <input type="range" id="pitchCurSpeedRange" min="0" max="5" step="0.1" value="0.2" style="flex:1;">
+          <input type="number" id="pitchCurSpeedNum" min="0" max="5" step="0.1" value="0.2" style="width:62px;background:var(--card);border:1px solid var(--border-hi);color:var(--text-strong);border-radius:5px;padding:2px 5px;font-family:var(--mono);font-size:11.5px;text-align:right;">
         </div>
         <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--muted);margin:0 68px 5px 74px;">
-          <span>0 kt</span><span>3 kt</span><span>6 kt (fine scale)</span><span>22 kt</span><span>50 kt</span>
+          <span>0.0 kt</span><span>1.0 kt</span><span>2.5 kt</span><span>4.0 kt</span><span>5.0 kt</span>
         </div>
         <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">
           <button type="button" class="btn" onclick="window.setPitchCurrent(0,null)" style="padding:2px 6px;font-size:9.8px;">0.0 Slack</button>
-          <button type="button" class="btn" onclick="window.setPitchCurrent(0.5,null)" style="padding:2px 6px;font-size:9.8px;">0.5 Gentle</button>
-          <button type="button" class="btn" onclick="window.setPitchCurrent(1.8,null)" style="padding:2px 6px;font-size:9.8px;">1.8 River</button>
-          <button type="button" class="btn" onclick="window.setPitchCurrent(3.2,null)" style="padding:2px 6px;font-size:9.8px;">3.2 Strong</button>
-          <button type="button" class="btn" onclick="window.setPitchCurrent(8.0,null)" style="padding:2px 6px;font-size:9.8px;">8.0 Rapids</button>
-          <button type="button" class="btn" onclick="window.setPitchCurrent(50.0,null)" style="padding:2px 6px;font-size:9.8px;">50.0 Max</button>
+          <button type="button" class="btn" onclick="window.setPitchCurrent(0.5,null)" style="padding:2px 6px;font-size:9.8px;">0.5 Light</button>
+          <button type="button" class="btn" onclick="window.setPitchCurrent(1.2,null)" style="padding:2px 6px;font-size:9.8px;">1.2 Marina</button>
+          <button type="button" class="btn" onclick="window.setPitchCurrent(2.0,null)" style="padding:2px 6px;font-size:9.8px;">2.0 River</button>
+          <button type="button" class="btn" onclick="window.setPitchCurrent(3.5,null)" style="padding:2px 6px;font-size:9.8px;">3.5 Strong</button>
+          <button type="button" class="btn" onclick="window.setPitchCurrent(5.0,null)" style="padding:2px 6px;font-size:9.8px;">5.0 Max</button>
         </div>
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;">
           <span style="font-size:10.5px;color:var(--muted);width:66px;">Set (°)</span>
@@ -4510,7 +4510,7 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
     card.classList.add('matrix-flash');
   }
 
-  // Shared Pitch-Deck Custom Environment State (360° Wind FROM & Current SET TOWARD, 0.0–50.0 Knots)
+  // Shared Pitch-Deck Custom Environment State (360° Wind FROM 0–50 kt & Current SET TOWARD 0–5 kt)
   const pitchEnv = {
     windKn: 14.0,
     windFrom: 270,
@@ -4528,12 +4528,10 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
     return ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(normDeg360(d) / 45) % 8];
   }
   function pitchSliderToCurKn(sv) {
-    const v = clamp(parseFloat(sv) || 0, 0, 1000);
-    return v <= 500 ? Math.round((v / 500) * 6.0 * 10) / 10 : Math.min(50, Math.round((6.0 + 44.0 * Math.pow((v - 500) / 500, 1.65)) * 10) / 10);
+    return Math.round(clamp(parseFloat(sv) || 0, 0, 5.0) * 10) / 10;
   }
   function pitchCurKnToSlider(kn) {
-    const k = clamp(parseFloat(kn) || 0, 0, 50);
-    return k <= 6.0 ? Math.round((k / 6.0) * 500) : Math.round(500 + Math.pow((k - 6.0) / 44.0, 1 / 1.65) * 500);
+    return Math.round(clamp(parseFloat(kn) || 0, 0, 5.0) * 10) / 10;
   }
 
   function syncPitchEnvUI() {
@@ -4568,7 +4566,7 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
     if (s2CustomBadge) {
       s2CustomBadge.textContent = pitchEnv.custom
         ? `🔒 ${pitchEnv.windKn.toFixed(0)}kt@${wDegStr}° · ${pitchEnv.curKn.toFixed(1)}kt→${cDegStr}°`
-        : '360° · 0–50 kt ⚙';
+        : '360° · W 0–50 / C 0–5 kt ⚙';
     }
     drawPitchCompassRose();
   }
@@ -4644,7 +4642,7 @@ function simulateCQTest(testKey, keyA, keyB, windKn, curKn) {
   };
 
   window.setPitchCurrent = function (kn, deg) {
-    if (kn !== null && kn !== undefined && kn !== '') pitchEnv.curKn = clamp(parseFloat(kn) || 0, 0, 50);
+    if (kn !== null && kn !== undefined && kn !== '') pitchEnv.curKn = Math.round(clamp(parseFloat(kn) || 0, 0, 5.0) * 10) / 10;
     if (deg !== null && deg !== undefined && deg !== '') {
       const d = parseFloat(deg);
       pitchEnv.curTo = d === 360 ? 360 : normDeg360(d);
